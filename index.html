@@ -423,13 +423,44 @@ const ic=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="no
 /* ---------- install prompt ---------- */
 const standalone=()=>!!window.matchMedia?.('(display-mode: standalone)')?.matches||navigator.standalone===true;
 const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-let deferredPrompt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(S.view==='arrive')render()});
+let deferredPrompt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(OB||S.view==='arrive')render()});
 function installCard(){
   let hid=false;try{hid=localStorage.getItem('aisle.hideInstall')==='1'}catch(e){}
   if(standalone()||hid)return'';
   const how=ios?`Tap <b>Share</b> <span class="mu">(the square with an arrow)</span>, then <b>Add to Home Screen</b>.`:deferredPrompt?'One tap and it lives on your home screen.':'Use your browser menu → <b>Install app</b> or <b>Add to Home Screen</b>.';
   return`<style>.inst{display:flex;gap:12px;align-items:center;background:var(--s1);border:1px solid var(--ln);border-radius:20px;padding:12px 14px;margin-bottom:8px}.inst .ap{width:44px;height:44px;border-radius:12px;background:#0b0c0b;display:grid;place-items:center;flex:none;font:700 20px "Inter Tight",Inter,system-ui,sans-serif;color:#f4f2ec;border:1px solid #2a2d29}.inst .ap i{color:#ff5d3b;font-style:normal}</style>
 <div class="inst fade"><div class="ap">a<i>.</i></div><div class="sm" style="flex:1">Put <b>aisle</b> on your home screen. ${how}</div>${deferredPrompt?`<button class="chip ac" data-act="install">Install</button>`:''}<button class="del" data-act="hideinst" aria-label="Dismiss" style="width:36px;height:36px;display:grid;place-items:center;color:var(--mu)">${ic('x',16)}</button></div>`}
+
+
+/* ---------- first-run: welcome + install ---------- */
+const shareI='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+const plusI='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-3px"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+const dotsI='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-3px"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+let OB=null;try{if(!standalone()&&localStorage.getItem('aisle.ob')!=='done')OB='welcome'}catch(e){if(!standalone())OB='welcome'}
+const obDone=()=>{OB=null;try{localStorage.setItem('aisle.ob','done')}catch(e){}render();scrollTo(0,0)};
+function vOb(){
+  const prog=n=>`<div class="obp">${[1,2].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;
+  const art=`<svg viewBox="0 0 320 210" class="obart" aria-hidden="true"><rect x="10" y="10" width="300" height="190" rx="14" class="o1"/>${[0,1,2,3,4,5].map(i=>`<rect x="${78+i*34}" y="44" width="14" height="112" rx="3" class="o2"/>`).join('')}<rect x="22" y="36" width="36" height="128" rx="6" class="o3"/><rect x="268" y="36" width="30" height="128" rx="6" class="o4"/>
+  <path d="M286 186 V172 H264 V170 V20 H71 V170 H105 V20 H139 V170 H173 V20 H207 V170 H40 V100" class="orl" pathLength="1"/><circle cx="40" cy="100" r="7" class="odot"/><circle cx="286" cy="186" r="6" class="ome"/></svg>`;
+  let h='';
+  if(OB==='welcome')h=`${prog(1)}<div class="wm big">a<span class="i">ı</span>sle</div><h1>Your list,<br><span class="acc">routed.</span></h1><p class="mu">Tell aisle what you need. It finds your store, plans one pass through every aisle, and walks you to the exact shelf.</p>${art}<div class="obb"><button class="btn ac" data-act="obnext">Get started</button></div>`;
+  if(OB==='install'){
+    const steps=ios?`<li><span>Tap ${shareI} <b>Share</b> at the bottom of Safari</span></li><li><span>Scroll down and tap ${plusI} <b>Add to Home Screen</b></span></li><li><span>Tap <b>Add</b>, then open <b>aisle</b> from your home screen</span></li>`
+      :`<li><span>Tap ${dotsI} the menu in the corner of your browser</span></li><li><span>Tap <b>Install app</b> or <b>Add to Home screen</b></span></li><li><span>Open <b>aisle</b> from your home screen</span></li>`;
+    h=`${prog(2)}<h1>Put it on your<br><span class="acc">home screen.</span></h1><p class="mu">It installs like a real app, full screen with its own icon. No App Store needed.</p>
+    <div class="appic"><div class="ic">a<i></i></div><span>aisle</span></div>
+    ${deferredPrompt?`<button class="btn ac" data-act="install">Install aisle</button><p class="sm mu" style="text-align:center">Or do it by hand:</p>`:''}
+    <ol class="howto">${steps}</ol>${ios?'<p class="sm mu">Using Chrome on iPhone? Open this page in Safari first.</p>':''}
+    <div class="obb"><button class="btn gh" data-act="obskip">Continue in browser</button></div>`}
+  return`<style>
+.ob{min-height:calc(100vh - 40px);display:flex;flex-direction:column;gap:14px;padding-top:6px}.ob h1{font-size:clamp(38px,11vw,52px)}.ob p{margin:0;font-size:17px}.acc{color:var(--ac)}
+.obp{display:flex;gap:6px;margin-bottom:18px}.obp i{flex:1;height:4px;border-radius:9px;background:var(--s2)}.obp i.on{background:var(--ac)}
+.wm.big{font-size:30px;margin-bottom:8px}.obb{margin-top:auto;padding-top:16px;display:grid;gap:10px}
+.obart{width:100%;max-width:440px;margin:6px auto 0;display:block}.o1{fill:var(--s1);stroke:var(--ln)}.o2{fill:var(--s2)}.o3{fill:color-mix(in srgb,var(--sg) 30%,var(--s2))}.o4{fill:color-mix(in srgb,var(--ice) 25%,var(--s2))}
+.orl{fill:none;stroke:var(--ac);stroke-width:4;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:obd 3s cubic-bezier(.6,0,.3,1) .3s forwards}@keyframes obd{to{stroke-dashoffset:0}}.odot{fill:var(--ac)}.ome{fill:var(--ice);stroke:var(--bg);stroke-width:3}
+.appic{display:grid;justify-items:center;gap:6px;margin:10px 0}.appic .ic{width:84px;height:84px;border-radius:20px;background:#0b0c0b;border:1px solid #2a2d29;display:grid;place-items:center;font:700 52px/1 "Inter Tight",Inter,system-ui,sans-serif;color:#f4f2ec;position:relative;box-shadow:var(--sh)}.appic .ic i{position:absolute;width:12px;height:12px;border-radius:50%;background:#ff5d3b;right:20px;top:20px}.appic span{font-size:13px;color:var(--mu)}
+.howto{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;gap:10px}.howto li{counter-increment:s;display:flex;gap:12px;align-items:center;background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:12px 14px}.howto li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;font:700 14px Inter,system-ui,sans-serif;flex:none}
+</style><div class="ob fade">${h}</div>`}
 
 /* ---------- views ---------- */
 function vArrive(){
@@ -451,7 +482,7 @@ function vArrive(){
 .dot{width:38px;height:38px;border-radius:12px;background:var(--s2);display:grid;place-items:center;flex:none;font:700 15px "Inter Tight",Inter,system-ui,sans-serif}
 </style>
 <div class="top"><div class="wm">a<span class="i">ı</span>sle</div><button class="chip xs" data-act="relocate">${ic('pin',14)} ${esc(S.locMsg)}</button></div>
-${installCard()}<div class="hero fade">
+<div class="hero fade">
 ${radar}
 <p class="mu sm" style="margin:0 0 4px">${here?'You’ve arrived':'Closest to you · '+mi(near.d)}</p>
 <h1>${here?'You’re at ':''}${esc(near.name)}<br><span class="mu">${esc(near.area)}</span></h1>
@@ -581,6 +612,7 @@ function vSheet(){
 
 /* ---------- render & events ---------- */
 function render(){
+  if(OB){$('#app').innerHTML=vOb();return}
   const v={arrive:vArrive,list:vList,overview:vOverview,nav:vNav,done:vDone}[S.view]||vArrive;
   $('#app').innerHTML=v()+vSheet();
   if(S.view==='nav'&&!sheet){}
@@ -612,7 +644,9 @@ document.addEventListener('click',e=>{
   if(t.dataset.store&&!t.dataset.act){pick(t.dataset.store);return}
   const a=t.dataset.act;
   if(a==='pick')pick(t.dataset.id);
-  if(a==='install'&&deferredPrompt){deferredPrompt.prompt();deferredPrompt=null}
+  if(a==='install'&&deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice?.then(c=>{if(c.outcome==='accepted')obDone()});deferredPrompt=null}
+  if(a==='obnext'){OB='install';render();scrollTo(0,0)}
+  if(a==='obskip')obDone();
   if(a==='hideinst'){try{localStorage.setItem('aisle.hideInstall','1')}catch(e){}render()}
   if(a==='relocate'){S.locMsg='Locating…';render();locate0()}
   if(a==='stores'){S.view='arrive';S.trip=null;render();scrollTo(0,0)}
