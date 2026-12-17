@@ -42,6 +42,9 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .btn:active{transform:scale(.98)}
 .btn.ac{background:var(--ac);color:#fff}.btn.gh{background:var(--s1);color:var(--ink);border:1px solid var(--ln)}
 .btn[disabled]{opacity:.4}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;padding:6px 12px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--ln)}
+.tabbar button{flex:1;max-width:160px;display:grid;justify-items:center;gap:2px;padding:6px 0;min-height:52px;color:var(--mu);font:600 12px Inter,system-ui,sans-serif;border-radius:14px}.tabbar button.on{color:var(--ac)}
+body.hastabs #app{padding-bottom:calc(180px + env(safe-area-inset-bottom))}body.hastabs .dock{bottom:calc(64px + env(safe-area-inset-bottom));padding-bottom:10px}
 .dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%);z-index:5}
 .dock>div{max-width:488px;margin:0 auto;display:flex;gap:10px}
 .fade{animation:fade .35s ease both}@keyframes fade{from{opacity:0;transform:translateY(8px)}}
@@ -283,6 +286,10 @@ const ORIGIN={lat:34.0435,lng:-118.4545,src:'default'};
 let S={view:'arrive',origin:ORIGIN,storeId:null,list:[],tab:'type',cold:true,mode:'pov',trip:null,locMsg:'Locating…'};
 let L=null,sheet=null;
 try{const sv=JSON.parse(localStorage.getItem('aisle.v1')||'null');if(sv){S.list=sv.list||[];S.cold=sv.cold!==false}}catch(e){}
+let TRIPS=[];try{TRIPS=JSON.parse(localStorage.getItem('aisle.trips')||'[]')||[]}catch(e){}
+const saveTrips=()=>{try{localStorage.setItem('aisle.trips',JSON.stringify(TRIPS.slice(0,100)))}catch(e){}};
+let PROF={};try{PROF=JSON.parse(localStorage.getItem('aisle.prof')||'{}')||{}}catch(e){}
+const saveProf=()=>{try{localStorage.setItem('aisle.prof',JSON.stringify(PROF))}catch(e){}};
 let FIX={};try{FIX=JSON.parse(localStorage.getItem('aisle.fix')||'{}')||{}}catch(e){}
 const saveFix=()=>{try{localStorage.setItem('aisle.fix',JSON.stringify(FIX))}catch(e){}};
 const save=()=>{try{localStorage.setItem('aisle.v1',JSON.stringify({list:S.list,cold:S.cold}))}catch(e){}};
@@ -360,7 +367,7 @@ function advance(skip){
   const T=S.trip,st=T.stops[T.i];if(!st)return;
   st.it[skip?'skip':'done']=true;if(skip)T.skipped.push(st.it.name);
   const from=T.pos;T.pos=st.loc.stand;T.h=st.h;T.i++;
-  try{navigator.vibrate?.(skip?[8]:[12,40,12])}catch(e){}
+  try{if(PROF.buzz!==false)navigator.vibrate?.(skip?[8]:[12,40,12])}catch(e){}
   save();
   if(T.i>=T.stops.length){S.view='done';render();return}
   render();animateYou(T.stops[T.i].path)}
@@ -432,6 +439,9 @@ function pov(st,HB=2){
     g+=`<circle cx="${hitC.x}" cy="${hitC.y}" r="9" class="ping"/><circle cx="${hitC.x}" cy="${hitC.y}" r="6" class="pin"/>`}
   return`<svg viewBox="0 0 360 250" class="pov" role="img" aria-label="First-person view of the shelf">${g}</svg>`}
 const ICON={
+cart:'<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L21.5 8H6.2"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
 left:'<path d="M17 21v-7a4 4 0 0 0-4-4H6"/><path d="M10 6 6 10l4 4"/>',
 right:'<path d="M7 21v-7a4 4 0 0 1 4-4h7"/><path d="m14 6 4 4-4 4"/>',
 straight:'<path d="M12 21V4"/><path d="m7 9 5-5 5 5"/>',
@@ -467,7 +477,7 @@ function vOb(){
   const art=`<svg viewBox="0 0 320 210" class="obart" aria-hidden="true"><rect x="10" y="10" width="300" height="190" rx="14" class="o1"/>${[0,1,2,3,4,5].map(i=>`<rect x="${78+i*34}" y="44" width="14" height="112" rx="3" class="o2"/>`).join('')}<rect x="22" y="36" width="36" height="128" rx="6" class="o3"/><rect x="268" y="36" width="30" height="128" rx="6" class="o4"/>
   <path d="M286 186 V172 H264 V170 V20 H71 V170 H105 V20 H139 V170 H173 V20 H207 V170 H40 V100" class="orl" pathLength="1"/><circle cx="40" cy="100" r="7" class="odot"/><circle cx="286" cy="186" r="6" class="ome"/></svg>`;
   let h='';
-  if(OB==='welcome')h=`${prog(1)}<div class="wm big">a<span class="i">ı</span>sle</div><h1>Grocery runs,<br><span class="acc squig">minus the wandering.</span></h1><p class="mu">Tell us what you need. We’ll figure out the store you’re in, plan one easy lap, and walk you right up to the shelf.</p>${art}<div class="obb"><button class="btn ac" data-act="obnext">Get started</button></div>`;
+  if(OB==='welcome')h=`${prog(1)}<div class="wm big">a<span class="i">ı</span>sle</div><h1>Grocery runs,<br><span class="acc squig">minus the wandering.</span></h1><p class="mu">Type your list and we’ll walk you to every item, right down to the shelf.</p>${art}<div class="obb"><button class="btn ac" data-act="obnext">Get started</button></div>`;
   if(OB==='install'){
     const steps=ios?`<li><span>Tap ${shareI} <b>Share</b> at the bottom of Safari</span></li><li><span>Scroll down and tap ${plusI} <b>Add to Home Screen</b></span></li><li><span>Tap <b>Add</b>, then open <b>aisle</b> from your home screen</span></li>`
       :`<li><span>Tap ${dotsI} the menu in the corner of your browser</span></li><li><span>Tap <b>Install app</b> or <b>Add to Home screen</b></span></li><li><span>Open <b>aisle</b> from your home screen</span></li>`;
@@ -489,7 +499,7 @@ function vOb(){
 /* ---------- views ---------- */
 const shortName=s=>({"Trader Joe's":"Trader Joe’s","Whole Foods Market":"Whole Foods","Sprouts Farmers Market":"Sprouts","Mitsuwa Marketplace":"Mitsuwa","Nijiya Market":"Nijiya"}[s.name]||s.name);
 function vArrive(){
-  const o=S.origin,list=STORES.map(s=>({...s,d:km(o,s)})).sort((a,b)=>a.d-b.d),near=list[0],here=near.d<.15;
+  const o=S.origin,list=STORES.map(s=>({...s,d:km(o,s)})).sort((a,b)=>a.d-b.d);if(list[0].d>=.15&&PROF.home){const k=list.findIndex(x=>x.id===PROF.home);if(k>0)list.unshift(...list.splice(k,1))}const near=list[0],here=near.d<.15;
   const pts=list.slice(0,10),mx=Math.max(...pts.map(p=>p.d))*1.08;
   const X=s=>180+(s.lng-o.lng)*92.5*Math.cos(o.lat*Math.PI/180)/mx*150,Y=s=>160-(s.lat-o.lat)*111/mx*150;
   const radar=`<svg viewBox="0 0 360 320" class="radar" role="img" aria-label="Nearby grocery stores">
@@ -625,18 +635,53 @@ ${nx?`<div class="nxc"><span class="k">Then</span><div><b>${esc(nxTitle)}</b><sp
 </div>
 <div class="dock"><div><button class="btn gh" data-act="skip" style="width:34%">${ic('skip',18)} Skip</button><button class="btn ac" data-act="got">${ic('check',22)} Got it</button></div></div>`}
 
+function logTrip(){const T=S.trip;if(!T||T.logged)return;T.logged=true;const st=store();
+  const got=T.stops.filter(x=>x.it.done);if(!got.length)return;
+  TRIPS.unshift({id:uid(),at:Date.now(),store:st?.id,sname:st?.name||'',area:st?.area||'',mins:Math.max(1,Math.round((Date.now()-T.t0)/60000)),
+    ft:Math.round(T.stops.reduce((a,x)=>a+plen(x.path),0)*FT),items:T.stops.map(x=>({name:x.it.name,qty:x.it.qty||'',ok:!!x.it.done}))});saveTrips()}
 function vDone(){
-  const T=S.trip,mins=Math.max(1,Math.round((Date.now()-T.t0)/60000)),got=T.stops.filter(s=>s.it.done).length;
+  logTrip();const T=S.trip,mins=Math.max(1,Math.round((Date.now()-T.t0)/60000)),got=T.stops.filter(s=>s.it.done).length;
   return`<style>.done{min-height:70vh;display:grid;align-content:center;gap:18px;text-align:center}.done .big{width:92px;height:92px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;margin:0 auto;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}@keyframes pop{from{transform:scale(.3)}}</style>
 <div class="done fade"><div class="big">${ic('check',44)}</div><h1 style="font-size:40px">Got it all.</h1>
 <p class="mu" style="margin:0">${got} item${got===1?'':'s'} in ${mins} min. Checkout’s about ${T.final.ft||20} feet that way.</p>
 ${T.skipped.length?`<div class="card" style="text-align:left"><b>Skipped</b><p class="sm mu" style="margin:4px 0 0">${T.skipped.map(esc).join(', ')}</p></div>`:''}
 </div><div class="dock"><div><button class="btn gh" data-act="again">New trip</button><button class="btn ac" data-act="stores">Done</button></div></div>`}
 
+const TABV={arrive:'shop',list:'shop',trips:'trips',profile:'profile'};
+function vTabs(){const cur=TABV[S.view];if(!cur||sheet)return'';
+  return`<nav class="tabbar" aria-label="Main">${[['shop','cart','Shop'],['trips','clock','Trips'],['profile','user','You']].map(([k,i,l])=>`<button data-act="gotab" data-t="${k}" class="${k===cur?'on':''}" ${k===cur?'aria-current="page"':''}>${ic(i,22)}<span>${l}</span></button>`).join('')}</nav>`}
+const when=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+function vTrips(){
+  const css=`<style>.trip{display:grid;gap:6px;text-align:left;width:100%;background:var(--s1);border:1px solid var(--ln);border-radius:20px;padding:14px 16px;margin-bottom:10px}.trip b{font:600 18px "Inter Tight",Inter,system-ui,sans-serif}.trip .again{justify-self:start;margin-top:4px;padding:8px 14px;border-radius:99px;background:var(--s2);font:600 14px Inter,system-ui,sans-serif;color:var(--ink)}</style>`;
+  if(!TRIPS.length)return css+`<div class="top"><h1 style="font-size:34px">Trips</h1></div><div class="card" style="text-align:center;padding:28px 18px"><div style="color:var(--ac)">${ic('clock',34)}</div><p style="margin:10px 0 4px;font-weight:600">No trips yet</p><p class="sm mu" style="margin:0">Finish a shop and it shows up here, so you can run the same list again next week.</p><button class="btn ac" data-act="gotab" data-t="shop" style="margin-top:16px">Start shopping</button></div>`;
+  const items=TRIPS.reduce((a,t)=>a+t.items.filter(x=>x.ok).length,0),mins=TRIPS.reduce((a,t)=>a+t.mins,0);
+  return css+`<div class="top"><h1 style="font-size:34px">Trips</h1></div>
+<p class="sm mu" style="margin:-4px 0 14px">${TRIPS.length} trip${TRIPS.length===1?'':'s'} · ${items} items · ${mins} min in stores</p>
+${TRIPS.map(t=>{const ok=t.items.filter(x=>x.ok),sk=t.items.filter(x=>!x.ok);return`<div class="trip"><span class="xs mu">${esc(when(t.at))}</span><b>${esc(t.sname)} <span class="sm mu" style="font-weight:400">${esc(t.area)}</span></b>
+<span class="sm">${ok.length} item${ok.length===1?'':'s'} · ${t.mins} min · ${t.ft} ft</span>
+<span class="xs mu">${esc(ok.slice(0,6).map(x=>x.name).join(', '))}${ok.length>6?` and ${ok.length-6} more`:''}${sk.length?` · skipped ${esc(sk.map(x=>x.name).join(', '))}`:''}</span>
+<button class="again" data-act="rerun" data-id="${t.id}">Shop this list again</button></div>`}).join('')}`}
+function vProfile(){
+  const fixes=Object.values(FIX).reduce((a,o)=>a+Object.keys(o||{}).length,0),home=STORES.find(x=>x.id===PROF.home);
+  const row=(l,r)=>`<div class="prow"><span>${l}</span>${r}</div>`;
+  const sw=(act,on,label)=>`<button class="sw ${on?'on':''}" data-act="${act}" role="switch" aria-checked="${on}" aria-label="${label}"><i></i></button>`;
+  return`<style>.pgrp{background:var(--s1);border:1px solid var(--ln);border-radius:20px;padding:4px 16px;margin-bottom:14px}.prow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;border-bottom:1px solid var(--ln)}.prow:last-child{border-bottom:0}.prow .lk{color:var(--ac);font-weight:600}.pgrp h3{margin:12px 0 0;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
+.sw{width:50px;height:30px;border-radius:99px;background:var(--ln);position:relative;flex:none;transition:background .2s}.sw i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .2s}.sw.on{background:var(--sg)}.sw.on i{left:23px}
+.nmin{border:0;background:transparent;font:600 17px Inter,system-ui,sans-serif;text-align:right;color:var(--ink);width:55%}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.stats div{background:var(--s2);border-radius:16px;padding:12px}.stats b{display:block;font:600 24px Fraunces,Georgia,serif}.stats span{font-size:12px;color:var(--mu)}</style>
+<div class="top"><h1 style="font-size:34px">${PROF.name?esc('Hi, '+PROF.name):'You'}</h1></div>
+<div class="stats"><div><b>${TRIPS.length}</b><span>trips</span></div><div><b>${TRIPS.reduce((a,t)=>a+t.items.filter(x=>x.ok).length,0)}</b><span>items found</span></div><div><b>${fixes}</b><span>spots you fixed</span></div></div>
+<div class="pgrp"><h3>Profile</h3>${row('<label for="pname">Name</label>',`<input id="pname" class="nmin" placeholder="Optional" value="${esc(PROF.name||'')}" autocomplete="given-name">`)}
+${row('Home store',`<button class="lk" data-act="sethome">${home?esc(home.name+' · '+home.area):'Set one'}</button>`)}</div>
+<div class="pgrp"><h3>Shopping</h3>${row('Frozen stuff last',sw('cold',S.cold,'Frozen stuff last'))}${row('Vibrate on each item',sw('buzz',PROF.buzz!==false,'Vibrate on each item'))}</div>
+<div class="pgrp"><h3>Your data</h3>${row(`Shelf spots you fixed <span class="xs mu">(${fixes})</span>`,fixes?`<button class="lk" data-act="clrfix">Clear</button>`:'<span class="xs mu">None yet</span>')}
+${row(`Trip history <span class="xs mu">(${TRIPS.length})</span>`,TRIPS.length?`<button class="lk" data-act="clrtrips">Clear</button>`:'<span class="xs mu">Empty</span>')}
+<p class="xs mu" style="margin:10px 0 12px">Everything here stays on this phone.</p></div>
+<div class="pgrp"><h3>aisle</h3>${row('Add to Home Screen','<button class="lk" data-act="showob">How</button>')}${row('Send feedback','<a class="lk" href="mailto:basketjett@gmail.com?subject=aisle%20feedback">Email us</a>')}${row('Version','<span class="sm mu">0.7 · Los Angeles</span>')}</div>`}
 function vSheet(){
   if(!sheet)return'';
   let b='';
   if(sheet.k==='list'){const T=S.trip;b=`<h2 style="font-size:26px;margin-bottom:8px">List</h2>${T.stops.map((s,k)=>`<div class="row" style="opacity:${k<T.i?.45:1}"><span class="dot" style="width:30px;height:30px;font-size:13px">${k<T.i?(s.it.skip?'–':'✓'):k+1}</span><div><div class="nm">${esc(s.it.name)}</div><div class="xs mu">${esc(s.loc.kind==='aisle'?'Aisle '+s.loc.aisle:s.loc.name)}</div></div>${k>=T.i?`<button class="del" data-act="del" data-id="${s.it.id}" aria-label="Remove">${ic('x',18)}</button>`:''}</div>`).join('')}`}
+  if(sheet.k==='home'){const o=S.origin;b=`<h2 style="font-size:26px;margin-bottom:8px">Home store</h2><p class="sm mu" style="margin:0 0 8px">We’ll put it first when you open the app.</p>${STORES.map(x=>({...x,d:km(o,x)})).sort((p,q)=>p.d-q.d).slice(0,15).map(x=>`<button class="row" style="width:100%;text-align:left" data-act="home" data-id="${x.id}"><div><div class="nm">${esc(x.name)}</div><div class="xs mu">${esc(x.area)} · ${mi(x.d)}</div></div>${PROF.home===x.id?ic('check',18):''}</button>`).join('')}`}
   if(sheet.k==='add')b=`<h2 style="font-size:26px;margin-bottom:12px">Forgot something?</h2><form id="addf" class="addf"><input id="addi" autocomplete="off" placeholder="Add an item" aria-label="Add an item"><button class="sq ac" aria-label="Add">${ic('plus')}</button></form><div id="sugg" class="sugg"></div><p class="xs mu">No problem. We’ll work it in from where you are.</p>`;
   if(sheet.k==='recipe'){const R=sheet.r;
     b=`<h2 style="font-size:26px">${esc(cap(R.dish))}</h2><p class="sm mu" style="margin:4px 0 10px">${R.ai?'':''}Untick whatever’s already in your pantry.</p>
@@ -660,8 +705,9 @@ function vSheet(){
 /* ---------- render & events ---------- */
 function render(){
   if(OB){$('#app').innerHTML=vOb();return}
-  const v={arrive:vArrive,list:vList,overview:vOverview,nav:vNav,done:vDone}[S.view]||vArrive;
-  $('#app').innerHTML=v()+vSheet();
+  const v={arrive:vArrive,list:vList,overview:vOverview,nav:vNav,done:vDone,trips:vTrips,profile:vProfile}[S.view]||vArrive;
+  const tb=vTabs();document.body.classList.toggle('hastabs',!!tb);
+  $('#app').innerHTML=v()+vSheet()+tb;
   if(S.view==='nav'&&!sheet){}
   bindForms()}
 function suggest(){
@@ -670,6 +716,7 @@ function suggest(){
   const m=Object.keys(INDEX).filter(n=>n.startsWith(q)||n.includes(' '+q)).slice(0,6);
   b.innerHTML=m.map(n=>`<button class="chip" data-act="sug" data-n="${esc(n)}">${esc(cap(n))}</button>`).join('')}
 function bindForms(){
+  const pn=$('#pname');if(pn)pn.onchange=()=>{PROF.name=pn.value.trim().slice(0,30);saveProf();render()};
   const f=$('#addf');if(f){f.onsubmit=e=>{e.preventDefault();const v=$('#addi').value;if(!v.trim())return;addItems(splitText(v));afterAdd()};$('#addi').oninput=suggest}
   const c=$('#cookf');if(c)c.onsubmit=e=>{e.preventDefault();const v=$('#cooki').value.trim();if(v)cook(v)};
   document.querySelectorAll('.rck').forEach(x=>x.onchange=()=>{sheet.r.items[+x.dataset.k].on=x.checked})}
@@ -690,6 +737,14 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act],[data-store]');if(!t)return;
   if(t.dataset.store&&!t.dataset.act){pick(t.dataset.store);return}
   const a=t.dataset.act;
+  if(a==='gotab'){const k=t.dataset.t;sheet=null;if(k==='shop')S.view=S.storeId&&S.list.length&&!S.trip?'list':'arrive';else S.view=k;render();scrollTo(0,0)}
+  if(a==='rerun'){const tr=TRIPS.find(x=>x.id===t.dataset.id);if(tr){S.list=tr.items.map(x=>({id:uid(),name:x.name,qty:x.qty,cat:lookup(x.name)||'service',guess:!lookup(x.name)}));save();if(STORES.find(z=>z.id===tr.store))pick(tr.store);else{S.view='arrive';render()}toast('Same list, ready to go')}}
+  if(a==='buzz'){PROF.buzz=PROF.buzz===false;saveProf();render()}
+  if(a==='clrfix'){FIX={};saveFix();toast('Cleared');render()}
+  if(a==='clrtrips'){TRIPS=[];saveTrips();toast('Trip history cleared');render()}
+  if(a==='sethome'){sheet={k:'home'};render()}
+  if(a==='home'){PROF.home=t.dataset.id;saveProf();sheet=null;render();toast('Home store saved')}
+  if(a==='showob'){OB='welcome';render()}
   if(a==='pick')pick(t.dataset.id);
   if(a==='more'){const y=window.scrollY;S.shown=(S.shown||10)+10;render();window.scrollTo(0,y)}
   if(a==='install'&&deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice?.then(c=>{if(c.outcome==='accepted')obDone()});deferredPrompt=null}
