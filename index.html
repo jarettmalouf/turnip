@@ -38,6 +38,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .mu{color:var(--mu)}.sm{font-size:14px}.xs{font-size:13px}
 .card{background:var(--s1);border-radius:22px;padding:16px;border:1px solid var(--ln);box-shadow:var(--sh)}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:18px;background:var(--ink);color:var(--bg);font:600 17px "Inter Tight",Inter,system-ui,sans-serif,sans-serif;width:100%;transition:transform .15s}
+.btn.more{background:var(--s2);color:var(--ink);margin-top:10px;min-height:50px}
 .btn:active{transform:scale(.98)}
 .btn.ac{background:var(--ac);color:#fff}.btn.gh{background:var(--s1);color:var(--ink);border:1px solid var(--ln)}
 .btn[disabled]{opacity:.4}
@@ -514,7 +515,7 @@ ${radar}
 <div class="card"><div class="sm mu">${esc(near.addr)}</div><button class="btn ac" data-act="pick" data-id="${near.id}">${here?'Yep, I’m here':'I’m here, let’s shop'}</button></div>
 </div>
 <h3 style="margin:28px 0 6px;font-size:20px">Shopping somewhere else?</h3>
-<div>${list.slice(1).map(s=>`<button class="st" data-act="pick" data-id="${s.id}"><span class="dot">${esc(s.name[0])}</span><span><b>${esc(s.name)}</b><br><span class="sm mu">${esc(s.area)} · ${esc(s.addr)}</span></span><span class="r sm mu">${mi(s.d)}${s.kroger?'<br><span class="live">Live aisles</span>':''}</span></button>`).join('')}</div>
+<div>${list.slice(1,1+(S.shown||10)).map(s=>`<button class="st" data-act="pick" data-id="${s.id}"><span class="dot">${esc(s.name[0])}</span><span><b>${esc(s.name)}</b><br><span class="sm mu">${esc(s.area)} · ${esc(s.addr)}</span></span><span class="r sm mu">${mi(s.d)}${s.kroger?'<br><span class="live">Live aisles</span>':''}</span></button>`).join('')}${list.length-1>(S.shown||10)?`<button class="btn more" data-act="more">Show ${Math.min(10,list.length-1-(S.shown||10))} more stores</button>`:''}</div>
 <p class="xs mu" style="margin-top:18px">Ralphs shelves come straight from Ralphs. Other stores are our best guess for now, and they get smarter every time you tap “Not here?”.</p>`}
 
 function vList(){
@@ -690,6 +691,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.store&&!t.dataset.act){pick(t.dataset.store);return}
   const a=t.dataset.act;
   if(a==='pick')pick(t.dataset.id);
+  if(a==='more'){const y=window.scrollY;S.shown=(S.shown||10)+10;render();window.scrollTo(0,y)}
   if(a==='install'&&deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice?.then(c=>{if(c.outcome==='accepted')obDone()});deferredPrompt=null}
   if(a==='obnext'){OB='install';render();scrollTo(0,0)}
   if(a==='obskip')obDone();
