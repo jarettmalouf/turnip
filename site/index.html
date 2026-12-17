@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Turnip · turn-by-turn for the grocery store</title>
-<meta name="description" content="Type your grocery list and Turnip walks you to every item, right down to the shelf.">
+<meta name="description" content="Where the f*** is the milk? Turnip knows. Type in your list and it tells you where each thing is, down to the shelf.">
 <meta name="theme-color" content="#fbf7f1">
 <meta property="og:title" content="Turnip · turn-by-turn for the grocery store">
-<meta property="og:description" content="Your list, routed. Every store you shop, straight to the shelf.">
+<meta property="og:description" content="Where the f*** is the milk? Turnip knows. Type in your list and it tells you where each thing is, down to the shelf.">
 <meta property="og:image" content="https://shopwithturnip.com/site/lap.jpg">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-180.png">
@@ -39,7 +39,7 @@ nav .links a{text-decoration:none}nav .links .btn{min-height:42px;padding:0 18px
 @media(max-width:640px){nav .links a:not(.btn){display:none}}
 .hero{padding:56px 0 40px}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:48px;align-items:center}
-.hero h1{font-size:clamp(46px,7.4vw,92px)}
+.hero h1{font-size:clamp(44px,6.6vw,84px)}
 .hero p.lede{font-size:clamp(18px,2vw,21px);color:var(--body);max-width:520px;margin:24px 0 32px}
 .cta{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
 .qr{display:flex;gap:14px;align-items:center;margin-top:28px;font-size:14px;color:var(--mute)}
@@ -57,10 +57,10 @@ nav .links a{text-decoration:none}nav .links .btn{min-height:42px;padding:0 18px
 
 <header class="hero" id="top"><div class="wrap">
 <div>
-<p class="eyebrow">Now in LA · free</p>
-<h1>Your list,<br><span class="acc squig">routed.</span></h1>
-<p class="lede">Type your list and we’ll walk you to every item, right down to the shelf.</p>
-<div class="cta"><a class="btn" href="/app">Try it now →</a><a class="btn ghost" href="#how">See how it works</a></div>
+<p class="eyebrow">Free, and in Los Angeles for now</p>
+<h1>Where the f*** is <span class="acc squig">the milk?</span></h1>
+<p class="lede">Turnip knows. Type in your grocery list and it tells you where each thing is, down to the shelf.</p>
+<div class="cta"><a class="btn" href="/app">Try it now</a><a class="btn ghost" href="#how">See how it works</a></div>
 <div class="qr"><img src="/site/qr.png" alt="QR code to open Turnip"><span>On a laptop? Scan to open<br>Turnip on your phone.</span></div>
 </div>
 <div class="phones" aria-hidden="true">
@@ -74,17 +74,14 @@ nav .links a{text-decoration:none}nav .links .btn{min-height:42px;padding:0 18px
 .band .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
 .band .n{font-family:Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100;font-size:clamp(52px,7vw,84px);line-height:1;color:var(--ac)}
 .band p{color:#c9d3c8;margin:10px 0 0;max-width:300px}
-.band h2{font-size:clamp(30px,4vw,46px);max-width:760px;margin-bottom:44px}
+.band h2{font-size:clamp(30px,4vw,46px);max-width:860px;margin-bottom:24px}
+.band .bp{color:#c9d3c8;font-size:20px;max-width:720px;margin:0}
 .band small{display:block;margin-top:36px;color:#93a094;font-size:13px}
 @media(max-width:720px){.band .grid{grid-template-columns:1fr}}
 </style>
 <section class="band"><div class="wrap">
-<h2>You know your store by heart. <span class="acc">The other four?</span> You wander.</h2>
-<div class="grid">
-<div><div class="n">01</div><p>Pick the store you walked into. Ralphs, TJ’s, Gelson’s, wherever.</p></div>
-<div><div class="n">02</div><p>We plan one lap around it, so you never double back for the milk.</p></div>
-<div><div class="n">03</div><p>Every item comes with its aisle, its side and its shelf.</p></div>
-</div>
+<h2>You know your usual store by heart. Then you try a different Trader Joe’s and spend ten minutes looking for tortillas.</h2>
+<p class="bp">Most of us shop at a few different places. Turnip is for the ones you don’t know yet. It plans a route through whichever store you’re in and points you to each item as you go, so you’re not on your third lap past the cereal or interrupting the guy restocking yogurt.</p>
 </div></section>
 
 <style>
@@ -99,18 +96,19 @@ nav .links a{text-decoration:none}nav .links .btn{min-height:42px;padding:0 18px
 .step h3{font-size:26px;margin:10px 0 6px}
 .step p{margin:0;color:var(--body)}
 @media(max-width:820px){.steps{grid-template-columns:1fr}}
+.fine{margin:36px 0 0;max-width:760px;color:var(--body);font-size:16px}
 .feat{display:flex;flex-wrap:wrap;gap:10px;margin-top:40px}
 .feat span{padding:10px 16px;border-radius:99px;background:var(--sgs);color:#3f5e34;font-weight:600;font-size:15px}
 </style>
 <section class="how" id="how"><div class="wrap">
-<p class="eyebrow">How it works</p>
-<h2>From “I need eggs” to the right shelf.</h2>
+<h2>How it works</h2>
 <div class="steps">
-<div class="step"><div class="shot"><img src="/site/arrive.jpg" alt="Turnip showing nearby LA stores on a map" loading="lazy"></div><div class="txt"><div class="k">1</div><h3>Walk in</h3><p>Turnip spots the store you’re in. One tap to confirm.</p></div></div>
-<div class="step"><div class="shot"><img src="/site/lap.jpg" alt="A route weaving through every aisle of a Ralphs" loading="lazy"></div><div class="txt"><div class="k">2</div><h3>Drop your list</h3><p>Type it, paste your notes, or say “apple pie.” We plan one lap, frozen stuff last.</p></div></div>
-<div class="step"><div class="shot"><img src="/site/shelf.jpg" alt="First-person aisle view with an arrow to the shelf" loading="lazy"></div><div class="txt"><div class="k">3</div><h3>Get walked there</h3><p>“Aisle 11, on your left, second shelf from the bottom, near the back.”</p></div></div>
+<div class="step"><div class="shot"><img src="/site/arrive.jpg" alt="Turnip showing nearby LA stores on a map" loading="lazy"></div><div class="txt"><h3>Open it when you walk in</h3><p>It works out which store you’re in. If it picks the wrong one, just tap the right one.</p></div></div>
+<div class="step"><div class="shot"><img src="/site/lap.jpg" alt="A route weaving through every aisle of a Ralphs" loading="lazy"></div><div class="txt"><h3>Add your list</h3><p>Type it, paste it from your notes, or name a recipe and we’ll fill in the ingredients. Turnip plans one loop straight through the store, with frozen food at the end.</p></div></div>
+<div class="step"><div class="shot"><img src="/site/shelf.jpg" alt="First-person aisle view with an arrow to the shelf" loading="lazy"></div><div class="txt"><h3>Follow it to each shelf</h3><p>Each stop tells you the aisle, which side it’s on and how high up to look, like “Aisle 11, on your left, second shelf from the bottom.” No squinting at the signs hanging from the ceiling.</p></div></div>
 </div>
-<div class="feat"><span>Live shelf data at Ralphs</span><span>Trader Joe’s, Gelson’s, Erewhon & more</span><span>Recipes → shopping lists</span><span>Works offline</span><span>No account needed</span></div>
+<p class="fine">At Ralphs, shelf locations come straight from Kroger’s own data. For other stores, including Trader Joe’s, Gelson’s and Erewhon, we use our own maps, and they get better every time someone taps “Not here?” to fix a spot. It’s free, and you don’t need an account.</p>
+</div></section>
 </div></section>
 
 <style>
@@ -118,6 +116,7 @@ nav .links a{text-decoration:none}nav .links .btn{min-height:42px;padding:0 18px
 .stores .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
 .stores h2{font-size:clamp(34px,4.6vw,56px)}
 .stores p.lede{color:var(--body);font-size:19px;margin:20px 0 28px}
+.note{background:#fffdf9;border:1px solid var(--ln);border-radius:24px;padding:26px 28px;font-size:16px;box-shadow:0 18px 40px #5a3a1a14}.note p{margin:0 0 12px;color:var(--body)}.note b{color:var(--ink)}.note .nh{font:600 22px Fraunces,Georgia,serif;color:var(--ink);margin-bottom:2px}.note .nt{font-size:14px;color:var(--mute);margin-bottom:18px}.note .nf{font-size:13px;color:var(--mute);margin:16px 0 0}
 .perks{display:grid;gap:14px}
 .perk{display:flex;gap:16px;align-items:flex-start;background:#fffdf9;border:1px solid var(--ln);border-radius:20px;padding:18px 20px}
 .perk i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ac);color:#fff;font:700 15px/34px "DM Sans";text-align:center;font-style:normal}
@@ -126,16 +125,19 @@ nav .links a{text-decoration:none}nav .links .btn{min-height:42px;padding:0 18px
 </style>
 <section class="stores" id="stores"><div class="wrap">
 <div>
-<p class="eyebrow">For grocery stores</p>
-<h2>Become an <span class="acc">Turnip Partner</span> store.</h2>
-<p class="lede">We map your store for free, put a QR at your door, and send your shoppers straight to the shelf. You get a live view of what they came in for.</p>
-<a class="btn" href="mailto:basketjett@gmail.com?subject=Turnip%20Partner%20store">Talk to us about partnering</a>
+<p class="eyebrow">For store owners and managers</p>
+<h2>Put your store on <span class="acc">Turnip</span></h2>
+<p class="lede">Your team probably gets asked where things are all day. We’ll map your store for free, either from your floor plan or from a quick walk-through with someone on your team. Then we put a small sign with a QR code by the entrance, so anyone who scans it gets walked to what they need.</p>
+<p class="lede" style="margin-top:-12px">In return, you get a short note each week about what people came in looking for, what they couldn’t find, and anything shoppers flagged as empty or moved. There’s no cost during the pilot.</p>
+<a class="btn" href="mailto:basketjett@gmail.com?subject=Putting%20my%20store%20on%20Turnip">Email Jarett</a>
 </div>
-<div class="perks">
-<div class="perk"><i>1</i><div><b>Free shelf map</b><span>From your floor plan or a 15-minute walk-through.</span></div></div>
-<div class="perk"><i>2</i><div><b>Fewer forgotten items</b><span>A routed list means everything planned ends up in the basket.</span></div></div>
-<div class="perk"><i>3</i><div><b>Shelf alerts, like Waze</b><span>Shoppers flag empty or moved items the moment they see them.</span></div></div>
-<div class="perk"><i>4</i><div><b>Demand before the sale</b><span>See what people plan to buy, by day, to order closer to real demand.</span></div></div>
+<div class="note" aria-label="Example of a weekly store note">
+<p class="nh">Example weekly note</p>
+<p class="nt">Ralphs, Bundy Dr · week of Jan 5</p>
+<p><b>Searched most:</b> oat milk, tahini, fresh dill, tortillas</p>
+<p><b>Hard to find:</b> tahini (people looked in Aisle 9 before finding it in Aisle 3)</p>
+<p><b>Flagged by shoppers:</b> eggs empty Saturday around 4 pm; sourdough moved to the front table</p>
+<p class="nf">This is a made-up example to show the format.</p>
 </div>
 </div></section>
 
@@ -150,10 +152,10 @@ nav .links a{text-decoration:none}nav .links .btn{min-height:42px;padding:0 18px
 @media(max-width:820px){.creators .box{grid-template-columns:1fr;padding:36px 26px}}
 </style>
 <section class="creators" id="creators"><div class="wrap"><div class="box">
-<div><h2>Film your grocery run. Get paid.</h2>
-<p>We pay LA creators and students to make a dish from a real store run, with Turnip leading the way.</p>
-<a class="btn" href="mailto:basketjett@gmail.com?subject=Turnip%20creator">I want in</a></div>
-<ul><li>“$20 date night at Trader Joe’s”</li><li>“Erewhon smoothie, but make it homemade”</li><li>“Best grocery store in LA?” street takes</li></ul>
+<div><h2>Make grocery videos with us</h2>
+<p>We pay creators and students in LA to film a real shopping trip with Turnip and then cook whatever they bought. If you already post food or grocery content, we’d like to hear from you.</p>
+<a class="btn" href="mailto:basketjett@gmail.com?subject=Turnip%20creator">Get in touch</a></div>
+<div><p style="margin:0 0 12px;font-weight:700">A few ideas we’d love to see</p><ul><li>A $20 date night from Trader Joe’s</li><li>Making the Erewhon smoothie at home for a third of the price</li><li>Asking people outside a store where they think the best groceries in LA are</li></ul></div>
 </div></div></section>
 
 <style>
@@ -163,8 +165,8 @@ footer h2{color:#fbf7f1;font-size:clamp(34px,4.5vw,54px);max-width:640px}
 footer small{display:block;margin-top:28px;font-size:13px;color:#93a094}
 </style>
 <footer><div class="wrap">
-<div><h2>Every store should feel like <span class="acc">your</span> store.</h2><small>© 2026 Turnip · Made in Los Angeles</small></div>
-<a class="btn" href="/app">Open Turnip →</a>
+<div><h2>Go find the milk.</h2><small>© 2026 Turnip · Made in Los Angeles</small></div>
+<a class="btn" href="/app">Open Turnip</a>
 </div></footer>
 </body>
 </html>
