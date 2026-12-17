@@ -1,1 +1,1 @@
-{"cleanUrls":false,"rewrites":[{"source":"/","destination":"/site/index.html"},{"source":"/app","destination":"/index.html"},{"source":"/app/","destination":"/index.html"}],"headers":[{"source":"/sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]}]}
+{"rewrites":[{"source":"/app","destination":"/app/index.html"}],"headers":[{"source":"/sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]}]}
