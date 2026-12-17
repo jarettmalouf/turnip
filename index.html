@@ -575,8 +575,10 @@ function vNav(){
   const shelfTxt=loc.kind==='counter'?'Ask at the counter':loc.kind==='tables'?(loc.shelf===2?'Back of the table':'Front of the table'):(SN[loc.shelves]||[])[loc.shelf-1]||(loc.shelf===1?'Bottom shelf':loc.shelf===loc.shelves?'Top shelf':`Shelf ${loc.shelf} from the bottom`);
   const frac=(loc.bay-.5)/loc.bays,depth=loc.kind==='aisle'?(frac<.34?'Near the front':frac<.67?'Middle of the aisle':'Near the back'):'';
   const rel=loc.kind==='aisle'?(st.h.y<0?frac:1-frac):.3,HB=1+Math.round(rel*5);
-  const where=loc.kind==='aisle'?`Aisle ${loc.aisle}`:loc.name;
-  const verb=/^(Keep going|A few steps)/.test(st.title)?'Keep going':{left:'Turn left',right:'Turn right',straight:'Go straight',uturn:'Turn around',here:'Right here'}[st.man];
+  const near=loc.kind==='aisle'?null:L.aisles.reduce((b,a)=>Math.abs(a.x-loc.stand.x)<Math.abs(b.x-loc.stand.x)?a:b,L.aisles[0]);
+  const where=loc.kind==='aisle'?`Aisle ${loc.aisle}`:`${loc.name}${near?`, by Aisle ${near.n}`:''}`;
+  const onSide=loc.kind==='counter'?'At the counter':`On your ${st.side}`;
+  const verb=st.man==='uturn'?`Turn around · ${onSide.toLowerCase()}`:st.man==='here'?`Right here · ${onSide.toLowerCase()}`:onSide;
   const pic=S.mode==='pov'?pov(st,HB):`<div class="mapwrap">${mapSVG({aisle:loc.aisle,hi:loc.sec,nums:false})}</div>`;
   const batch=T.stops.slice(T.i).filter((s,k,a)=>k===0||Math.abs(s.loc.stand.x-a[0].loc.stand.x)<.5&&s.loc.kind===a[0].loc.kind&&s.loc.aisle===a[0].loc.aisle).length;
   return`<style>
