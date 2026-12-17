@@ -20,7 +20,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.d{font-family:Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100;font-weight:600;letter-spacing:-.015em;line-height:1.05;margin:0}
-.squig{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10'%3E%3Cpath d='M2 7 Q 12 1 22 6 T 42 6 T 62 6 T 82 6 T 102 6 T 118 5' fill='none' stroke='%236e9a5f' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% .28em no-repeat;padding-bottom:.12em}
+.squig{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'%3E%3Cpath d='M2 7 Q 12 1 22 6 T 42 6 T 62 6 T 82 6 T 102 6 T 118 5' fill='none' stroke='%236e9a5f' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% .28em no-repeat;padding-bottom:.12em}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
@@ -486,6 +486,7 @@ function vOb(){
 </style><div class="ob fade">${h}</div>`}
 
 /* ---------- views ---------- */
+const shortName=s=>({"Trader Joe's":"Trader Joe’s","Whole Foods Market":"Whole Foods","Sprouts Farmers Market":"Sprouts","Mitsuwa Marketplace":"Mitsuwa","Nijiya Market":"Nijiya"}[s.name]||s.name);
 function vArrive(){
   const o=S.origin,list=STORES.map(s=>({...s,d:km(o,s)})).sort((a,b)=>a.d-b.d),near=list[0],here=near.d<.15;
   const pts=list.slice(0,10),mx=Math.max(...pts.map(p=>p.d))*1.08;
@@ -493,7 +494,7 @@ function vArrive(){
   const radar=`<svg viewBox="0 0 360 320" class="radar" role="img" aria-label="Nearby grocery stores">
     ${[1,.66,.33].map(r=>`<circle cx="180" cy="160" r="${150*r}" class="ring"/>`).join('')}
     <circle cx="180" cy="160" r="22" class="pulse"/><circle cx="180" cy="160" r="7" class="me"/>
-    ${pts.map((s,i)=>`<g class="sp${i===0?' n':''}" data-store="${s.id}"><circle cx="${X(s).toFixed(1)}" cy="${Y(s).toFixed(1)}" r="${i?5:8}"/><text x="${X(s).toFixed(1)}" y="${(Y(s)-12).toFixed(1)}">${esc(s.name.split(' ')[0])}</text></g>`).join('')}
+    ${pts.map((s,i)=>`<g class="sp${i===0?' n':''}" data-store="${s.id}"><circle cx="${X(s).toFixed(1)}" cy="${Y(s).toFixed(1)}" r="${i?5:8}"/><text x="${X(s).toFixed(1)}" y="${(Y(s)-12).toFixed(1)}">${esc(shortName(s))}</text></g>`).join('')}
     <text x="180" y="${(160-150*.33-5).toFixed(0)}" class="rl">${mi(mx*.33)}</text></svg>`;
   return`<style>
 .radar{width:100%;display:block;margin:-6px 0 4px}.ring{fill:none;stroke:var(--ln);stroke-dasharray:2 5}.pulse{fill:var(--ac);opacity:.18;transform-origin:180px 160px;animation:pl 2.4s ease-out infinite}
