@@ -13,13 +13,14 @@
 <link rel="icon" href="/icon-192.png">
 <title>aisle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..700,100&family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#fbf7f1;--s1:#ffffff;--s2:#f2ece3;--ink:#1f2522;--mu:#737870;--ln:#e8e1d6;--ac:#ef5a3c;--ac2:#fde7df;--sg:#6e9a5f;--ice:#5ba8c8;--sh:0 10px 28px #5a3a1a14}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.d{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1,h2,h3,.d{font-family:Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100;font-weight:600;letter-spacing:-.015em;line-height:1.05;margin:0}
+.squig{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10'%3E%3Cpath d='M2 7 Q 12 1 22 6 T 42 6 T 62 6 T 82 6 T 102 6 T 118 5' fill='none' stroke='%236e9a5f' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% .28em no-repeat;padding-bottom:.12em}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
@@ -338,7 +339,7 @@ const MODES=[
 
 /* ---------- trip ---------- */
 function startTrip(skipFetch){
-  if(store()?.kroger&&!skipFetch){fetchReal().then(n=>{if(n)toast(`Live shelf data for ${n} item${n>1?'s':''}`);startTrip(true)});return}
+  if(store()?.kroger&&!skipFetch){fetchReal().then(n=>{if(n)toast(`Found ${n} of your items on the shelves`);startTrip(true)});return}
   S.trip={stops:[],i:0,pos:L.entry,h:{x:0,y:-1},t0:Date.now(),skipped:[]};
   replan();S.view='overview';render()}
 function replan(){
@@ -366,18 +367,19 @@ function remaining(){const T=S.trip,left=T.stops.slice(T.i);const ft=left.reduce
 
 /* ---------- drawing ---------- */
 function mapSVG(opts={}){
-  const{W,H}=L,T=S.trip,f=L.f;let g='';
+  const{W,H}=L,T=S.trip,f=L.f;let g='',labels='';
   g+=`<rect x=".5" y=".5" width="${W-1}" height="${H-1}" rx="3" class="fl"/>`;
   for(const s of Object.values(L.secs)){const[x,y,w,h]=s.rect,act=opts.hi&&opts.hi===s.key;
     g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.4" class="sec ${s.key}${act?' on':''}"/>`;
     const lx=x+w/2,ly=y+h/2,vert=h>w*1.6;
-    g+=`<text x="${lx}" y="${ly}" class="lb${vert?' v':''}" ${vert?`transform="rotate(-90 ${lx} ${ly})"`:''}>${esc(SHORT[s.key]||s.name)}</text>`}
+    labels+=`<text x="${lx}" y="${ly}" class="lb${vert?' v':''}" ${vert?`transform="rotate(-90 ${lx} ${ly})"`:''}>${esc(SHORT[s.key]||s.name)}</text>`}
   if(L.secs.produce){const[x,y,w]=L.secs.produce.rect;for(let i=0;i<5;i++)g+=`<rect x="${x+1}" y="${y+2+i*8}" width="${w-2}" height="5.5" rx="1.2" class="tbl"/>`}
   const[cx,cy,cw]=L.checkRect;for(let i=0;i<Math.floor(cw/5);i++)g+=`<rect x="${cx+i*5+1}" y="${cy}" width="2.2" height="6" rx=".6" class="lane"/>`;
   g+=`<text x="${cx+cw/2}" y="${cy+8.3}" class="lb s">Checkout</text>`;
   for(let k=0;k<=L.N;k++){const x0=Math.min(L.block[0],L.block[1])+k*L.sp,fz=(k>0&&L.aisles[k-1]?.frozen)||(k<L.N&&L.aisles[k]?.frozen&&f.mirror);
     const isFz=L.aisles.some(a=>a.frozen&&Math.abs(a.x-(x0-L.sp/2))<.1)||L.aisles.some(a=>a.frozen&&Math.abs(a.x-(x0+L.sp/2))<.1);
     g+=`<rect x="${x0-L.sp*.22}" y="${L.YT}" width="${L.sp*.44}" height="${L.YB-L.YT}" rx=".8" class="gon${isFz?' fz':''}"/>`}
+  g+=labels;
   for(const a of L.aisles)g+=`<text x="${a.x}" y="${L.YB+2.6}" class="an${opts.aisle===a.n?' on':''}">${a.n}</text>`;
   g+=`<path d="M${L.entry.x-3} ${H-.6}h6" class="door"/><text x="${L.entry.x}" y="${H-2.2}" class="lb s">In</text>`;
   if(T){
@@ -464,11 +466,11 @@ function vOb(){
   const art=`<svg viewBox="0 0 320 210" class="obart" aria-hidden="true"><rect x="10" y="10" width="300" height="190" rx="14" class="o1"/>${[0,1,2,3,4,5].map(i=>`<rect x="${78+i*34}" y="44" width="14" height="112" rx="3" class="o2"/>`).join('')}<rect x="22" y="36" width="36" height="128" rx="6" class="o3"/><rect x="268" y="36" width="30" height="128" rx="6" class="o4"/>
   <path d="M286 186 V172 H264 V170 V20 H71 V170 H105 V20 H139 V170 H173 V20 H207 V170 H40 V100" class="orl" pathLength="1"/><circle cx="40" cy="100" r="7" class="odot"/><circle cx="286" cy="186" r="6" class="ome"/></svg>`;
   let h='';
-  if(OB==='welcome')h=`${prog(1)}<div class="wm big">a<span class="i">ı</span>sle</div><h1>Your list,<br><span class="acc">routed.</span></h1><p class="mu">Tell aisle what you need. It finds your store, plans one pass through every aisle, and walks you to the exact shelf.</p>${art}<div class="obb"><button class="btn ac" data-act="obnext">Get started</button></div>`;
+  if(OB==='welcome')h=`${prog(1)}<div class="wm big">a<span class="i">ı</span>sle</div><h1>Grocery runs,<br><span class="acc squig">minus the wandering.</span></h1><p class="mu">Tell us what you need. We’ll figure out the store you’re in, plan one easy lap, and walk you right up to the shelf.</p>${art}<div class="obb"><button class="btn ac" data-act="obnext">Get started</button></div>`;
   if(OB==='install'){
     const steps=ios?`<li><span>Tap ${shareI} <b>Share</b> at the bottom of Safari</span></li><li><span>Scroll down and tap ${plusI} <b>Add to Home Screen</b></span></li><li><span>Tap <b>Add</b>, then open <b>aisle</b> from your home screen</span></li>`
       :`<li><span>Tap ${dotsI} the menu in the corner of your browser</span></li><li><span>Tap <b>Install app</b> or <b>Add to Home screen</b></span></li><li><span>Open <b>aisle</b> from your home screen</span></li>`;
-    h=`${prog(2)}<h1>Put it on your<br><span class="acc">home screen.</span></h1><p class="mu">It installs like a real app, full screen with its own icon. No App Store needed.</p>
+    h=`${prog(2)}<h1>Put it on your<br><span class="acc">home screen.</span></h1><p class="mu">It sits right next to your other apps. No App Store, no account, nothing to sign.</p>
     <div class="appic"><div class="ic">a<i></i></div><span>aisle</span></div>
     ${deferredPrompt?`<button class="btn ac" data-act="install">Install aisle</button><p class="sm mu" style="text-align:center">Or do it by hand:</p>`:''}
     <ol class="howto">${steps}</ol>${ios?'<p class="sm mu">Using Chrome on iPhone? Open this page in Safari first.</p>':''}
@@ -479,7 +481,7 @@ function vOb(){
 .wm.big{font-size:30px;margin-bottom:8px}.obb{margin-top:auto;padding-top:16px;display:grid;gap:10px}
 .obart{width:100%;max-width:440px;margin:6px auto 0;display:block}.o1{fill:var(--s1);stroke:var(--ln)}.o2{fill:var(--s2)}.o3{fill:color-mix(in srgb,var(--sg) 30%,var(--s2))}.o4{fill:color-mix(in srgb,var(--ice) 25%,var(--s2))}
 .orl{fill:none;stroke:var(--ac);stroke-width:4;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:obd 3s cubic-bezier(.6,0,.3,1) .3s forwards}@keyframes obd{to{stroke-dashoffset:0}}.odot{fill:var(--ac)}.ome{fill:var(--ice);stroke:var(--bg);stroke-width:3}
-.appic{display:grid;justify-items:center;gap:6px;margin:10px 0}.appic .ic{width:84px;height:84px;border-radius:20px;background:var(--ac);border:0;display:grid;place-items:center;font:700 52px/1 "Inter Tight",Inter,system-ui,sans-serif;color:#fff;position:relative;box-shadow:var(--sh)}.appic .ic i{position:absolute;width:12px;height:12px;border-radius:50%;background:#fff;right:20px;top:20px}.appic span{font-size:13px;color:var(--mu)}
+.appic{display:grid;justify-items:center;gap:6px;margin:10px 0}.appic .ic{width:84px;height:84px;border-radius:20px;background:#fbf7f1;border:1px solid var(--ln);display:grid;place-items:center;font:700 60px/1 Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100;color:var(--ac);position:relative;box-shadow:var(--sh)}.appic .ic i{position:absolute;width:13px;height:13px;border-radius:50%;background:var(--sg);right:15px;top:20px}.appic span{font-size:13px;color:var(--mu)}
 .howto{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;gap:10px}.howto li{counter-increment:s;display:flex;gap:12px;align-items:center;background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:12px 14px}.howto li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;font:700 14px Inter,system-ui,sans-serif;flex:none}
 </style><div class="ob fade">${h}</div>`}
 
@@ -506,13 +508,13 @@ function vArrive(){
 <div class="top"><div class="wm">a<span class="i">ı</span>sle</div><button class="chip xs" data-act="relocate">${ic('pin',14)} ${esc(S.locMsg)}</button></div>
 <div class="hero fade">
 ${radar}
-<p class="mu sm" style="margin:0 0 4px">${here?'You’ve arrived':'Closest to you · '+mi(near.d)}</p>
+<p class="mu sm" style="margin:0 0 4px">${(h=>h<5?'Late night run? ':h<12?'Morning. ':h<17?'Afternoon. ':'Evening. ')(new Date().getHours())}${here?'Look at that, you’re here':'Closest to you, '+mi(near.d)}</p>
 <h1>${here?'You’re at ':''}${esc(near.name)}<br><span class="mu">${esc(near.area)}</span></h1>
-<div class="card"><div class="sm mu">${esc(near.addr)}</div><button class="btn ac" data-act="pick" data-id="${near.id}">${here?'Yes, I’m here':'I’m here — start shopping'}</button></div>
+<div class="card"><div class="sm mu">${esc(near.addr)}</div><button class="btn ac" data-act="pick" data-id="${near.id}">${here?'Yep, I’m here':'I’m here, let’s shop'}</button></div>
 </div>
-<h3 style="margin:28px 0 6px;font-size:20px">Somewhere else?</h3>
+<h3 style="margin:28px 0 6px;font-size:20px">Shopping somewhere else?</h3>
 <div>${list.slice(1).map(s=>`<button class="st" data-act="pick" data-id="${s.id}"><span class="dot">${esc(s.name[0])}</span><span><b>${esc(s.name)}</b><br><span class="sm mu">${esc(s.area)} · ${esc(s.addr)}</span></span><span class="r sm mu">${mi(s.d)}${s.kroger?'<br><span class="live">Live aisles</span>':''}</span></button>`).join('')}</div>
-<p class="xs mu" style="margin-top:18px">Real store locations around West LA. Aisle layouts inside each store are simulated for now. Tap the location pill to refresh your position.</p>`}
+<p class="xs mu" style="margin-top:18px">Ralphs shelves come straight from Ralphs. Other stores are our best guess for now, and they get smarter every time you tap “Not here?”.</p>`}
 
 function vList(){
   const st=store(),groups={};
@@ -520,7 +522,7 @@ function vList(){
   const n=S.list.filter(i=>!i.done).length;
   const tabs=[['type','Type'],['paste','Paste a note'],['cook','Cook something'],['surprise','Surprise me']];
   let body='';
-  if(S.tab==='type')body=`<form id="addf" class="addf"><input id="addi" autocomplete="off" placeholder="Add an item — try “2 lemons”" aria-label="Add an item"><button class="sq ac" aria-label="Add">${ic('plus')}</button></form><div id="sugg" class="sugg"></div>`;
+  if(S.tab==='type')body=`<form id="addf" class="addf"><input id="addi" autocomplete="off" placeholder="Add something, like “2 lemons”" aria-label="Add an item"><button class="sq ac" aria-label="Add">${ic('plus')}</button></form><div id="sugg" class="sugg"></div>`;
   if(S.tab==='paste')body=`<textarea id="pastei" rows="6" placeholder="Paste from Notes, a text, anywhere.&#10;- milk&#10;- 2 avocados&#10;eggs, sourdough, coffee"></textarea><button class="btn gh" data-act="paste" style="margin-top:10px">Add to list</button>`;
   if(S.tab==='cook')body=`<form id="cookf" class="addf"><input id="cooki" autocomplete="off" placeholder="What are you making? e.g. apple pie" aria-label="Dish to cook"><button class="sq ac" aria-label="Get ingredients">${ic('spark')}</button></form>
     <div class="chips">${Object.keys(RECIPES).map(r=>`<button class="chip" data-act="cookq" data-q="${esc(r)}">${esc(cap(r))}</button>`).join('')}</div>`;
@@ -539,8 +541,8 @@ function vList(){
 <h1 style="font-size:36px">Your list</h1>
 <div class="tabs">${tabs.map(([k,t])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-k="${k}">${t}</button>`).join('')}</div>
 <div class="fade">${body}</div>
-<div class="grp">${n?Object.entries(groups).map(([k,arr])=>`<h4>${esc(k)}</h4>${arr.map(({i,loc})=>`<div class="row"><div><div class="nm">${esc(i.name)} ${i.qty?`<span class="q">· ${esc(i.qty)}</span>`:''}</div></div><div class="wh">${loc.kind==='aisle'?`Aisle ${loc.aisle}`:i.guess?'Ask service desk':''}</div><button class="del" data-act="del" data-id="${i.id}" aria-label="Remove ${esc(i.name)}">${ic('x',18)}</button></div>`).join('')}`).join(''):`<div class="empty mu">Nothing yet. Type, paste, pick a dish, or let us surprise you.</div>`}</div>
-<div class="dock"><div><button class="btn ac" data-act="go" ${n?'':'disabled'}>${n?`Plan my route · ${n} item${n>1?'s':''}`:'Add items to start'}</button></div></div>`}
+<div class="grp">${n?Object.entries(groups).map(([k,arr])=>`<h4>${esc(k)}</h4>${arr.map(({i,loc})=>`<div class="row"><div><div class="nm">${esc(i.name)} ${i.qty?`<span class="q">· ${esc(i.qty)}</span>`:''}</div></div><div class="wh">${loc.kind==='aisle'?`Aisle ${loc.aisle}`:i.guess?'Ask service desk':''}</div><button class="del" data-act="del" data-id="${i.id}" aria-label="Remove ${esc(i.name)}">${ic('x',18)}</button></div>`).join('')}`).join(''):`<div class="empty mu">Empty for now. Type a few things, paste your notes, or tell us what you’re cooking.</div>`}</div>
+<div class="dock"><div><button class="btn ac" data-act="go" ${n?'':'disabled'}>${n?`Plan my lap · ${n} item${n>1?'s':''}`:'Add a few things first'}</button></div></div>`}
 
 function vOverview(){
   const T=S.trip,r=remaining(),secs=[];
@@ -548,7 +550,7 @@ function vOverview(){
   return`<style>
 .map{width:100%;display:block}.fl{fill:var(--s1);stroke:var(--ln);stroke-width:.4}.sec{fill:var(--s2)}.sec.produce,.sec.pwall{fill:color-mix(in srgb,var(--sg) 22%,var(--s2))}.sec.dairy,.sec.eggs{fill:color-mix(in srgb,var(--ice) 16%,var(--s2))}.sec.on{fill:color-mix(in srgb,var(--ac) 30%,var(--s2))}
 .tbl{fill:color-mix(in srgb,var(--sg) 40%,var(--s1))}.lane{fill:var(--ln)}.gon{fill:var(--s2)}.gon.fz{fill:color-mix(in srgb,var(--ice) 35%,var(--s2))}
-.lb{font:600 2.6px Inter,system-ui,sans-serif;fill:var(--mu);text-anchor:middle;dominant-baseline:middle}.lb.s{font-size:2.2px}.an{font:700 2.4px Inter,system-ui,sans-serif;fill:var(--mu);text-anchor:middle}.an.on{fill:var(--ac)}
+.lb{paint-order:stroke;stroke:var(--s1);stroke-width:.9px;stroke-linejoin:round;font:600 2.6px Inter,system-ui,sans-serif;fill:var(--mu);text-anchor:middle;dominant-baseline:middle}.lb.s{font-size:2.2px}.an{font:700 2.4px Inter,system-ui,sans-serif;fill:var(--mu);text-anchor:middle}.an.on{fill:var(--ac)}
 .door{stroke:var(--ac);stroke-width:1}.rt{fill:none;stroke:var(--ac);stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}.rt.dn{stroke:var(--mu);opacity:.6}
 .rt.draw{stroke-dasharray:var(--l);stroke-dashoffset:var(--l);animation:dr 2.2s cubic-bezier(.6,0,.2,1) .2s forwards}@keyframes dr{to{stroke-dashoffset:0}}
 .stp circle{fill:var(--bg);stroke:var(--ac);stroke-width:.6}.stp text{font:700 1.9px Inter,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}.stp.dn circle{stroke:var(--mu);fill:var(--s2)}.stp.dn text{fill:var(--mu)}.stp.cur circle{fill:var(--ac)}.stp.cur text{fill:#fff}
@@ -558,13 +560,13 @@ function vOverview(){
 .tg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-top:1px solid var(--ln);margin-top:16px;width:100%;text-align:left}.sw{width:50px;height:30px;border-radius:99px;background:var(--ln);position:relative;flex:none;transition:.2s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}.sw.on{background:var(--ac)}.sw.on::after{left:23px}
 </style>
 <div class="top"><button class="chip" data-act="tolist">${ic('back',16)} Edit list</button><span class="chip xs">${esc(store().name)} · ${esc(store().area)}</span></div>
-<h1 style="font-size:34px" class="fade">Your route is ready</h1>
-<p class="mu" style="margin:6px 0 12px">One pass, no backtracking. ${S.cold?'Frozen goods saved for last.':''}</p>
+<h1 style="font-size:34px" class="fade">Here’s your lap</h1>
+<p class="mu" style="margin:6px 0 12px">One loop, no doubling back. ${S.cold?'Frozen stuff comes last.':''}</p>
 <div class="card fade" style="padding:10px">${mapSVG({draw:true})}</div>
-<div class="kp"><div><b>${T.stops.length}</b><span class="xs mu">stops</span></div><div><b>${r.min}</b><span class="xs mu">min est.</span></div><div><b>${Math.round(r.ft)}</b><span class="xs mu">feet walked</span></div></div>
+<div class="kp"><div><b>${T.stops.length}</b><span class="xs mu">stops</span></div><div><b>${r.min}</b><span class="xs mu">min est.</span></div><div><b>${Math.round(r.ft)}</b><span class="xs mu">feet to walk</span></div></div>
 <div class="seq">${secs.map((s,i)=>`${i?'<i>→</i>':''}<span>${esc(s)}</span>`).join('')}<i>→</i><span>Checkout</span></div>
-<button class="tg" data-act="cold"><span><b style="font-weight:600">Frozen last</b><br><span class="sm mu">Keeps ice cream cold till checkout</span></span><span class="sw${S.cold?' on':''}"></span></button>
-<div class="dock"><div><button class="btn ac" data-act="begin">Start shopping</button></div></div>`}
+<button class="tg" data-act="cold"><span><b style="font-weight:600">Frozen stuff last</b><br><span class="sm mu">So the ice cream survives the trip</span></span><span class="sw${S.cold?' on':''}"></span></button>
+<div class="dock"><div><button class="btn ac" data-act="begin">Let’s go</button></div></div>`}
 
 function vNav(){
   const T=S.trip,st=T.stops[T.i],nx=T.stops[T.i+1],loc=st.loc,r=remaining();
@@ -605,8 +607,8 @@ function vNav(){
 <div class="ins fade"><div class="ic">${ic(st.man,28)}</div><div><h2>${esc(where)}${loc.frozen?' <span class="fz">Frozen</span>':''}</h2><p>${esc(verb)}${st.ft?' · '+st.ft+' ft':''}</p></div></div>
 <div class="pic">${pic}</div>
 <div class="item fade"><h2>${esc(st.it.name)}${st.it.qty?` <span class="q">${esc(st.it.qty)}</span>`:''}</h2>
-<div class="tags"><span>${esc(shelfTxt)}</span>${depth?`<span>${esc(depth)}</span>`:''}<button class="nothere" data-act="fixopen">Not here?</button></div>${loc.fixed?`<div class="xs" style="color:var(--sg);font-weight:600">✓ Spot you saved</div>`:''}${loc.real?`<div class="xs" style="color:var(--sg);font-weight:600">✓ Live shelf data from ${esc(store().name)}</div>`:''}</div>
-${nx?`<div class="nx">Next: ${esc(nx.it.name)} · ${esc(nx.loc.kind==='aisle'?'Aisle '+nx.loc.aisle:nx.loc.name)}${batch>1?` · ${batch-1} more right here`:''}</div>`:`<div class="nx">Last one — then checkout</div>`}
+<div class="tags"><span>${esc(shelfTxt)}</span>${depth?`<span>${esc(depth)}</span>`:''}<button class="nothere" data-act="fixopen">Not here?</button></div>${loc.fixed?`<div class="xs" style="color:var(--sg);font-weight:600">✓ Where you found it last time</div>`:''}${loc.real?`<div class="xs" style="color:var(--sg);font-weight:600">✓ Confirmed by ${esc(store().name)}</div>`:''}</div>
+${nx?`<div class="nx">Next: ${esc(nx.it.name)} · ${esc(nx.loc.kind==='aisle'?'Aisle '+nx.loc.aisle:nx.loc.name)}${batch>1?` · ${batch-1} more right here`:''}</div>`:`<div class="nx">Last one, then you’re out of here</div>`}
 <div style="display:flex;gap:8px"><button class="chip" data-act="sheet" data-k="list">${ic('list',16)} List</button><button class="chip" data-act="sheet" data-k="add">${ic('plus',16)} Add item</button></div>
 </div>
 <div class="dock"><div><button class="btn gh" data-act="skip" style="width:34%">${ic('skip',18)} Skip</button><button class="btn ac" data-act="got">${ic('check',22)} Got it</button></div></div>`}
@@ -614,8 +616,8 @@ ${nx?`<div class="nx">Next: ${esc(nx.it.name)} · ${esc(nx.loc.kind==='aisle'?'A
 function vDone(){
   const T=S.trip,mins=Math.max(1,Math.round((Date.now()-T.t0)/60000)),got=T.stops.filter(s=>s.it.done).length;
   return`<style>.done{min-height:70vh;display:grid;align-content:center;gap:18px;text-align:center}.done .big{width:92px;height:92px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;margin:0 auto;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}@keyframes pop{from{transform:scale(.3)}}</style>
-<div class="done fade"><div class="big">${ic('check',44)}</div><h1 style="font-size:40px">That’s everything.</h1>
-<p class="mu" style="margin:0">${got} item${got===1?'':'s'} in ${mins} min. Head to checkout${T.final.ft?` — about ${T.final.ft} ft`:''}.</p>
+<div class="done fade"><div class="big">${ic('check',44)}</div><h1 style="font-size:40px">Got it all.</h1>
+<p class="mu" style="margin:0">${got} item${got===1?'':'s'} in ${mins} min. Checkout’s about ${T.final.ft||20} feet that way.</p>
 ${T.skipped.length?`<div class="card" style="text-align:left"><b>Skipped</b><p class="sm mu" style="margin:4px 0 0">${T.skipped.map(esc).join(', ')}</p></div>`:''}
 </div><div class="dock"><div><button class="btn gh" data-act="again">New trip</button><button class="btn ac" data-act="stores">Done</button></div></div>`}
 
@@ -623,15 +625,15 @@ function vSheet(){
   if(!sheet)return'';
   let b='';
   if(sheet.k==='list'){const T=S.trip;b=`<h2 style="font-size:26px;margin-bottom:8px">List</h2>${T.stops.map((s,k)=>`<div class="row" style="opacity:${k<T.i?.45:1}"><span class="dot" style="width:30px;height:30px;font-size:13px">${k<T.i?(s.it.skip?'–':'✓'):k+1}</span><div><div class="nm">${esc(s.it.name)}</div><div class="xs mu">${esc(s.loc.kind==='aisle'?'Aisle '+s.loc.aisle:s.loc.name)}</div></div>${k>=T.i?`<button class="del" data-act="del" data-id="${s.it.id}" aria-label="Remove">${ic('x',18)}</button>`:''}</div>`).join('')}`}
-  if(sheet.k==='add')b=`<h2 style="font-size:26px;margin-bottom:12px">Forgot something?</h2><form id="addf" class="addf"><input id="addi" autocomplete="off" placeholder="Add an item" aria-label="Add an item"><button class="sq ac" aria-label="Add">${ic('plus')}</button></form><div id="sugg" class="sugg"></div><p class="xs mu">We’ll re-route from where you’re standing.</p>`;
+  if(sheet.k==='add')b=`<h2 style="font-size:26px;margin-bottom:12px">Forgot something?</h2><form id="addf" class="addf"><input id="addi" autocomplete="off" placeholder="Add an item" aria-label="Add an item"><button class="sq ac" aria-label="Add">${ic('plus')}</button></form><div id="sugg" class="sugg"></div><p class="xs mu">No problem. We’ll work it in from where you are.</p>`;
   if(sheet.k==='recipe'){const R=sheet.r;
-    b=`<h2 style="font-size:26px">${esc(cap(R.dish))}</h2><p class="sm mu" style="margin:4px 0 10px">${R.ai?'Built by Claude. ':''}Untick anything you already have.</p>
+    b=`<h2 style="font-size:26px">${esc(cap(R.dish))}</h2><p class="sm mu" style="margin:4px 0 10px">${R.ai?'':''}Untick whatever’s already in your pantry.</p>
     ${[['e','Essential'],['r','Recommended'],['o','Optional']].map(([t,lbl])=>{const xs=R.items.map((x,k)=>({...x,k})).filter(x=>x.tier===t);return xs.length?`<h4 style="margin:16px 0 4px;font:600 13px Inter,system-ui,sans-serif;color:var(--mu)">${lbl}</h4>${xs.map(x=>`<label class="row"><input type="checkbox" id="rc${x.k}" ${x.on?'checked':''} data-k="${x.k}" class="rck"><div><div class="nm">${esc(cap(x.name))} ${x.qty?`<span class="q">· ${esc(x.qty)}</span>`:''}</div>${x.note?`<div class="xs mu">${esc(x.note)}</div>`:''}</div></label>`).join('')}`:''}).join('')}
     <button class="btn ac" data-act="recipeadd" style="margin-top:16px">Add to list</button>`}
   if(sheet.k==='fix'){const f=sheet.f,secs=['produce','pwall','bakery','deli','cheese','meat','seafood','dairy','eggs','wine','floral'].filter(k=>L.secs[k]);
     const ch=(grp,v,lab,on)=>`<button class="fx${on?' on':''}" data-act="fixset" data-g="${grp}" data-v="${esc(v)}">${esc(lab)}</button>`;
     const nA=Math.max(L.N,20);
-    b=`<h2 style="font-size:26px">Where was it?</h2><p class="sm mu" style="margin:4px 0 12px">aisle will remember this spot for ${esc(store().name)}.</p>
+    b=`<h2 style="font-size:26px">Where’d you find it?</h2><p class="sm mu" style="margin:4px 0 12px">We’ll remember it next time at ${esc(store().name)}.</p>
     <style>.fx{min-height:42px;min-width:42px;padding:0 12px;border-radius:12px;background:var(--s2);font-weight:600}.fx.on{background:var(--ac);color:#fff}.fxg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}.fxl{font:600 13px Inter,system-ui,sans-serif;color:var(--mu)}</style>
     <div class="fxl">Aisle</div><div class="fxg">${Array.from({length:nA},(_,i)=>ch('aisle',i+1,i+1,f.aisle===i+1)).join('')}</div>
     <div class="fxl">Or a department</div><div class="fxg">${secs.map(k=>ch('sec',k,L.secs[k].name,f.sec===k)).join('')}</div>
@@ -660,17 +662,17 @@ function bindForms(){
   const c=$('#cookf');if(c)c.onsubmit=e=>{e.preventDefault();const v=$('#cooki').value.trim();if(v)cook(v)};
   document.querySelectorAll('.rck').forEach(x=>x.onchange=()=>{sheet.r.items[+x.dataset.k].on=x.checked})}
 function afterAdd(){
-  if(S.view==='nav'){sheet=null;replan();render();toast('Added — route updated')}
+  if(S.view==='nav'){sheet=null;replan();render();toast('Added. Route updated.')}
   else{render();setTimeout(()=>$('#addi')?.focus(),0)}}
 async function cook(q){
   const key=Object.keys(RECIPES).find(k=>norm(q).includes(k)||k.includes(norm(q)));
-  sheet={k:'loading',t:`Building a list for ${q}…`};render();
+  sheet={k:'loading',t:`Thinking about ${q}…`};render();
   let R=null;const s=await getSample();
   if(s){try{
     const res=await s.json(`You are a grocery planner. The shopper wants to make: "${q.slice(0,120)}". List every grocery item to buy for it. Return JSON only: {"dish":string,"items":[{"name":string,"qty":string,"tier":"e"|"r"|"o","note":string}]}. name: short generic grocery name as sold in a US supermarket (e.g. "granny smith apples", "unsalted butter"). qty: short, or "" if not needed. tier "e" = essential, the dish fails without it; "r" = recommended, clearly better with it; "o" = optional: garnish, extras, or pantry staples most people already own like salt, sugar, flour, oil, spices. note: under 8 words, or "". Max 18 items, essentials first.`,{modelTier:'quick'});
     if(res?.items?.length)R={dish:res.dish||q,ai:true,items:res.items.slice(0,18).map(x=>({name:String(x.name||'').toLowerCase(),qty:String(x.qty||''),tier:['e','r','o'].includes(x.tier)?x.tier:'r',note:String(x.note||'')}))}}catch(e){}}
   if(!R&&key)R={dish:key,items:RECIPES[key].map(([name,qty,tier,note])=>({name,qty,tier,note}))};
-  if(!R){sheet=null;render();toast('Try one of the dishes below — more recipes coming soon');return}
+  if(!R){sheet=null;render();toast('We don’t know that one yet. Try a dish below.');return}
   R.items.forEach(x=>x.on=x.tier!=='o');sheet={k:'recipe',r:R};render()}
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act],[data-store]');if(!t)return;
@@ -708,7 +710,7 @@ document.addEventListener('click',e=>{
     if(g==='aisle'){f.aisle=+v;delete f.sec;f.dx=f.dx||0}else if(g==='sec'){f.sec=v;delete f.aisle;delete f.dx}else if(g==='depth')f.depth=v;else f[g]=+v;render()}
   if(a==='fixsave'){const T=S.trip,st=T.stops[T.i],f=sheet.f,sid=store().id;
     (FIX[sid]=FIX[sid]||{})[norm(st.it.name)]={aisle:f.aisle,dx:f.dx,sec:f.sec,shelf:f.shelf,depth:f.depth};saveFix();
-    if(f.aisle>L.N)L=buildLayout(store(),f.aisle);sheet=null;toast('Saved — aisle will remember');advance(false)}});
+    if(f.aisle>L.N)L=buildLayout(store(),f.aisle);sheet=null;toast('Saved. Thanks for teaching us.');advance(false)}});
 function pick(id){S.storeId=id;const mf=Math.max(0,...Object.values(FIX[id]||{}).map(f=>f.aisle||0));L=buildLayout(store(),mf);S.list=S.list.filter(x=>!x.done).map(x=>({...x,skip:false}));S.view='list';render();scrollTo(0,0)}
 
 /* ---------- live Kroger (Ralphs) data ---------- */
@@ -725,7 +727,7 @@ async function syncKroger(){
 async function fetchReal(){
   const st=store();if(!st?.kroger)return 0;
   const need=S.list.filter(x=>!x.done&&!x.skip&&x.realFor!==st.kroger);if(!need.length)return 0;
-  sheet={k:'loading',t:`Getting live shelf locations from ${st.name}…`};render();
+  sheet={k:'loading',t:`Checking the shelves at ${st.name}…`};render();
   let n=0;
   try{for(let i=0;i<need.length;i+=20){const part=need.slice(i,i+20);
     const r=await fetch(`/api/kroger?op=items&loc=${encodeURIComponent(st.kroger)}&q=${encodeURIComponent(part.map(x=>x.name.slice(0,60).replace(/\|/g,' ')).join('|'))}`);
