@@ -1,2 +1,2 @@
-{"name":"aisle","short_name":"aisle","description":"Turn-by-turn navigation for your grocery list.","start_url":"/","scope":"/","display":"standalone","orientation":"portrait","background_color":"#fbf7f1","theme_color":"#fbf7f1",
+{"name":"Turnip","short_name":"Turnip","description":"Turn-by-turn navigation for your grocery list.","start_url":"/app","scope":"/","display":"standalone","orientation":"portrait","background_color":"#fbf7f1","theme_color":"#fbf7f1",
 "icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
