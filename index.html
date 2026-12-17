@@ -578,9 +578,16 @@ function vNav(){
   const near=loc.kind==='aisle'?null:L.aisles.reduce((b,a)=>Math.abs(a.x-loc.stand.x)<Math.abs(b.x-loc.stand.x)?a:b,L.aisles[0]);
   const where=loc.kind==='aisle'?`Aisle ${loc.aisle}`:`${loc.name}${near?`, by Aisle ${near.n}`:''}`;
   const onSide=loc.kind==='counter'?'At the counter':`On your ${st.side}`;
+  const batch=T.stops.slice(T.i).filter((s,k,a)=>k===0||Math.abs(s.loc.stand.x-a[0].loc.stand.x)<.5&&s.loc.kind===a[0].loc.kind&&s.loc.aisle===a[0].loc.aisle).length;
+  const towd=v=>Math.abs(v.y)>Math.abs(v.x)?(v.y<0?'toward the back of the store':'toward the front of the store'):'across the store';
+  const heading=st.man==='here'?'':cap(towd(st.h));
+  let nxTitle='',nxDir='';
+  if(nx){const nl=nx.loc;const nA=L.aisles.reduce((b,a)=>Math.abs(a.x-nl.stand.x)<Math.abs(b.x-nl.stand.x)?a:b,L.aisles[0]);nxTitle=nl.kind==='aisle'?`Aisle ${nl.aisle}`:`${nl.name}, by Aisle ${nA.n}`;
+    if(batch>1)nxDir='right here, same spot';
+    else if(nl.kind==='aisle'&&nl.aisle===loc.aisle)nxDir='further along this aisle';
+    else{const dx=nl.stand.x-loc.stand.x,dy=nl.stand.y-loc.stand.y;nxDir=Math.abs(dy)>6&&Math.abs(dy)>=Math.abs(dx)*.5?(dy<0?'toward the back of the store':'toward the front of the store'):'across the store'}}
   const verb=st.man==='uturn'?`Turn around · ${onSide.toLowerCase()}`:st.man==='here'?`Right here · ${onSide.toLowerCase()}`:onSide;
   const pic=S.mode==='pov'?pov(st,HB):`<div class="mapwrap">${mapSVG({aisle:loc.aisle,hi:loc.sec,nums:false})}</div>`;
-  const batch=T.stops.slice(T.i).filter((s,k,a)=>k===0||Math.abs(s.loc.stand.x-a[0].loc.stand.x)<.5&&s.loc.kind===a[0].loc.kind&&s.loc.aisle===a[0].loc.aisle).length;
   return`<style>
 .nav{display:grid;gap:10px}
 .ins{display:flex;gap:14px;align-items:center;background:var(--s1);color:var(--ink);border:1px solid var(--ln);box-shadow:var(--sh);border-radius:22px;padding:14px 16px}.ins .ic{width:52px;height:52px;border-radius:16px;background:var(--ac);color:#fff;display:grid;place-items:center;flex:none}
@@ -599,6 +606,7 @@ function vNav(){
 .locg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.locg div{background:var(--s2);border-radius:16px;padding:10px 12px}.locg b{display:block;font:600 17px "Inter Tight",Inter,system-ui,sans-serif}.locg span{font-size:13px;color:var(--mu)}
 .locg .big{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--ac) 14%,var(--s1))}
 .elev{display:grid;gap:3px;width:46px;padding:5px;border-radius:10px;background:var(--s2)}.elev i{height:9px;border-radius:3px;background:var(--ln)}.elev i.on{background:var(--ac)}
+.ins p.hd{margin-top:4px;font:600 14px Inter,system-ui,sans-serif;color:var(--ac)}.nxc{display:flex;gap:14px;align-items:center;background:#1e2a24;color:#fbf7f1;border-radius:18px;padding:12px 16px}.nxc .k{font:700 12px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ff8a6e}.nxc b{display:block;font:600 22px Fraunces,Georgia,serif;line-height:1.1}.nxc span:not(.k){display:block;font-size:14px;color:#c9d3c8;margin-top:2px}
 .prog{height:4px;border-radius:9px;background:var(--s2);overflow:hidden}.prog i{display:block;height:100%;background:var(--ac);transition:width .5s}
 .ctl{display:flex;gap:8px}.ctl .chip{min-height:44px}
 .nx{font-size:14px;color:var(--mu)}
@@ -607,11 +615,11 @@ function vNav(){
 <div class="top" style="margin:0"><button class="chip" data-act="exit">${ic('x',16)} End</button><span class="sm mu">${T.i+1} of ${T.stops.length} · ${r.min} min left</span>
 <div class="ctl"><button class="chip" data-act="mode" aria-label="Switch view">${ic(S.mode==='pov'?'map':'eye',18)}</button></div></div>
 <div class="prog"><i style="width:${(T.i/T.stops.length*100).toFixed(1)}%"></i></div>
-<div class="ins fade"><div class="ic">${ic(st.man,28)}</div><div><h2>${esc(where)}${loc.frozen?' <span class="fz">Frozen</span>':''}</h2><p>${esc(verb)}${st.ft?' · '+st.ft+' ft':''}</p></div></div>
+<div class="ins fade"><div class="ic">${ic(st.man,28)}</div><div><h2>${esc(where)}${loc.frozen?' <span class="fz">Frozen</span>':''}</h2><p>${esc(verb)}${st.ft?' · '+st.ft+' ft':''}</p>${heading?`<p class="hd">${esc(heading)}</p>`:''}</div></div>
 <div class="pic">${pic}</div>
 <div class="item fade"><h2>${esc(st.it.name)}${st.it.qty?` <span class="q">${esc(st.it.qty)}</span>`:''}</h2>
 <div class="tags"><span>${esc(shelfTxt)}</span>${depth?`<span>${esc(depth)}</span>`:''}<button class="nothere" data-act="fixopen">Not here?</button></div>${loc.fixed?`<div class="xs" style="color:var(--sg);font-weight:600">✓ Where you found it last time</div>`:''}${loc.real?`<div class="xs" style="color:var(--sg);font-weight:600">✓ Confirmed by ${esc(store().name)}</div>`:''}</div>
-${nx?`<div class="nx">Next: ${esc(nx.it.name)} · ${esc(nx.loc.kind==='aisle'?'Aisle '+nx.loc.aisle:nx.loc.name)}${batch>1?` · ${batch-1} more right here`:''}</div>`:`<div class="nx">Last one, then you’re out of here</div>`}
+${nx?`<div class="nxc"><span class="k">Then</span><div><b>${esc(nxTitle)}</b><span>${esc(nx.it.name)} · ${esc(nxDir)}</span></div></div>`:`<div class="nxc"><span class="k">Then</span><div><b>Checkout</b><span>Last one, then you’re out of here</span></div></div>`}
 <div style="display:flex;gap:8px"><button class="chip" data-act="sheet" data-k="list">${ic('list',16)} List</button><button class="chip" data-act="sheet" data-k="add">${ic('plus',16)} Add item</button></div>
 </div>
 <div class="dock"><div><button class="btn gh" data-act="skip" style="width:34%">${ic('skip',18)} Skip</button><button class="btn ac" data-act="got">${ic('check',22)} Got it</button></div></div>`}
