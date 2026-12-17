@@ -200,6 +200,12 @@ function shelfFor(name,shelves,h){
 function locate(L,item){
   const key=item.cat||'service',c=CATS[key]||CATS.service,h=hash(item.name.toLowerCase());
   const nm=norm(item.name);
+  const F=(FIX[L.store.id]||{})[nm];
+  if(F){const fb={front:2,middle:5,back:9}[F.depth]||5;
+    if(F.aisle&&L.aisles[F.aisle-1]){const a=L.aisles[F.aisle-1],y=L.YB-1-((fb-.5)/10)*(L.YB-L.YT-2);
+      return{kind:'aisle',aisle:a.n,frozen:c.zone==='fz',cat:c.label,stand:{x:a.x,y,aisle:a.n},shelfPt:{x:a.x+F.dx*2.4,y},bay:fb,bays:10,shelf:F.shelf||3,shelves:5,name:'Aisle '+a.n,fixed:true}}
+    if(F.sec&&L.secs[F.sec]){const s2=L.secs[F.sec],[a,b]=s2.line,t=(fb-.5)/10,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
+      return{kind:s2.kind,sec:F.sec,cat:c.label,stand:{x,y,aisle:null},shelfPt:{x:x+s2.wall[0]*3,y:y+s2.wall[1]*3},bay:1,bays:1,shelf:Math.min(s2.shelves,F.shelf||1),shelves:s2.shelves,name:s2.name,fixed:true}}}
   const R=item.real;
   if(R&&R.aisle&&L.aisles[R.aisle-1]){
     const a=L.aisles[R.aisle-1],dx=R.side==='R'?1:-1,bays=Math.max(10,R.maxBay||10),bay=Math.min(bays,Math.max(1,R.bay||Math.ceil(bays/2)));
@@ -273,6 +279,8 @@ const ORIGIN={lat:34.0435,lng:-118.4545,src:'default'};
 let S={view:'arrive',origin:ORIGIN,storeId:null,list:[],tab:'type',cold:true,mode:'pov',trip:null,locMsg:'Locating…'};
 let L=null,sheet=null;
 try{const sv=JSON.parse(localStorage.getItem('aisle.v1')||'null');if(sv){S.list=sv.list||[];S.cold=sv.cold!==false}}catch(e){}
+let FIX={};try{FIX=JSON.parse(localStorage.getItem('aisle.fix')||'{}')||{}}catch(e){}
+const saveFix=()=>{try{localStorage.setItem('aisle.fix',JSON.stringify(FIX))}catch(e){}};
 const save=()=>{try{localStorage.setItem('aisle.v1',JSON.stringify({list:S.list,cold:S.cold}))}catch(e){}};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const store=()=>STORES.find(s=>s.id===S.storeId);
@@ -578,7 +586,8 @@ function vNav(){
 .sign{fill:var(--ink)}.signt{font:700 14px "Inter Tight",Inter,system-ui,sans-serif;fill:var(--bg);text-anchor:middle}
 .side{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}.side span{padding:6px 11px;border-radius:99px;font:600 13px Inter,system-ui,sans-serif;background:color-mix(in srgb,var(--bg) 80%,transparent);color:var(--mu);backdrop-filter:blur(8px)}.side span.on{background:var(--ac);color:#fff}
 .mapwrap{padding:8px}
-.item{display:grid;gap:8px}.item h2{font-size:30px}.tags{display:flex;flex-wrap:wrap;gap:8px}.tags span{padding:8px 14px;border-radius:99px;background:var(--s2);font:600 16px "Inter Tight",Inter,system-ui,sans-serif}
+.item{display:grid;gap:8px}.item h2{font-size:30px}.tags{display:flex;flex-wrap:wrap;gap:8px}.nothere{padding:8px 12px;border-radius:99px;color:var(--ac);font:600 15px Inter,system-ui,sans-serif;margin-left:auto}
+.tags span{padding:8px 14px;border-radius:99px;background:var(--s2);font:600 16px "Inter Tight",Inter,system-ui,sans-serif}
 .arw{fill:none;stroke:var(--ac);stroke-width:12;stroke-linecap:round}.arw-o{fill:none;stroke:var(--bg);stroke-width:20;stroke-linecap:round;opacity:.85}.arwh{fill:var(--ac)}.arwh-o{fill:var(--bg);stroke:var(--bg);stroke-width:8;stroke-linejoin:round;opacity:.85}.item .q{color:var(--ac);font:600 16px "Inter Tight",Inter,system-ui,sans-serif}
 .locg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.locg div{background:var(--s2);border-radius:16px;padding:10px 12px}.locg b{display:block;font:600 17px "Inter Tight",Inter,system-ui,sans-serif}.locg span{font-size:13px;color:var(--mu)}
 .locg .big{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--ac) 14%,var(--s1))}
@@ -594,7 +603,7 @@ function vNav(){
 <div class="ins fade"><div class="ic">${ic(st.man,28)}</div><div><h2>${esc(where)}${loc.frozen?' <span class="fz">Frozen</span>':''}</h2><p>${esc(verb)}${st.ft?' · '+st.ft+' ft':''}</p></div></div>
 <div class="pic">${pic}</div>
 <div class="item fade"><h2>${esc(st.it.name)}${st.it.qty?` <span class="q">${esc(st.it.qty)}</span>`:''}</h2>
-<div class="tags"><span>${esc(shelfTxt)}</span>${depth?`<span>${esc(depth)}</span>`:''}</div>${loc.real?`<div class="xs" style="color:var(--sg);font-weight:600">✓ Live shelf data from ${esc(store().name)}</div>`:''}</div>
+<div class="tags"><span>${esc(shelfTxt)}</span>${depth?`<span>${esc(depth)}</span>`:''}<button class="nothere" data-act="fixopen">Not here?</button></div>${loc.fixed?`<div class="xs" style="color:var(--sg);font-weight:600">✓ Spot you saved</div>`:''}${loc.real?`<div class="xs" style="color:var(--sg);font-weight:600">✓ Live shelf data from ${esc(store().name)}</div>`:''}</div>
 ${nx?`<div class="nx">Next: ${esc(nx.it.name)} · ${esc(nx.loc.kind==='aisle'?'Aisle '+nx.loc.aisle:nx.loc.name)}${batch>1?` · ${batch-1} more right here`:''}</div>`:`<div class="nx">Last one — then checkout</div>`}
 <div style="display:flex;gap:8px"><button class="chip" data-act="sheet" data-k="list">${ic('list',16)} List</button><button class="chip" data-act="sheet" data-k="add">${ic('plus',16)} Add item</button></div>
 </div>
@@ -617,6 +626,17 @@ function vSheet(){
     b=`<h2 style="font-size:26px">${esc(cap(R.dish))}</h2><p class="sm mu" style="margin:4px 0 10px">${R.ai?'Built by Claude. ':''}Untick anything you already have.</p>
     ${[['e','Essential'],['r','Recommended'],['o','Optional']].map(([t,lbl])=>{const xs=R.items.map((x,k)=>({...x,k})).filter(x=>x.tier===t);return xs.length?`<h4 style="margin:16px 0 4px;font:600 13px Inter,system-ui,sans-serif;color:var(--mu)">${lbl}</h4>${xs.map(x=>`<label class="row"><input type="checkbox" id="rc${x.k}" ${x.on?'checked':''} data-k="${x.k}" class="rck"><div><div class="nm">${esc(cap(x.name))} ${x.qty?`<span class="q">· ${esc(x.qty)}</span>`:''}</div>${x.note?`<div class="xs mu">${esc(x.note)}</div>`:''}</div></label>`).join('')}`:''}).join('')}
     <button class="btn ac" data-act="recipeadd" style="margin-top:16px">Add to list</button>`}
+  if(sheet.k==='fix'){const f=sheet.f,secs=['produce','pwall','bakery','deli','cheese','meat','seafood','dairy','eggs','wine','floral'].filter(k=>L.secs[k]);
+    const ch=(grp,v,lab,on)=>`<button class="fx${on?' on':''}" data-act="fixset" data-g="${grp}" data-v="${esc(v)}">${esc(lab)}</button>`;
+    const nA=Math.max(L.N,20);
+    b=`<h2 style="font-size:26px">Where was it?</h2><p class="sm mu" style="margin:4px 0 12px">aisle will remember this spot for ${esc(store().name)}.</p>
+    <style>.fx{min-height:42px;min-width:42px;padding:0 12px;border-radius:12px;background:var(--s2);font-weight:600}.fx.on{background:var(--ac);color:#fff}.fxg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}.fxl{font:600 13px Inter,system-ui,sans-serif;color:var(--mu)}</style>
+    <div class="fxl">Aisle</div><div class="fxg">${Array.from({length:nA},(_,i)=>ch('aisle',i+1,i+1,f.aisle===i+1)).join('')}</div>
+    <div class="fxl">Or a department</div><div class="fxg">${secs.map(k=>ch('sec',k,L.secs[k].name,f.sec===k)).join('')}</div>
+    ${f.aisle?`<div class="fxl">Side, facing the back of the store</div><div class="fxg">${ch('dx',-1,'← Left',f.dx===-1)}${ch('dx',1,'Right →',f.dx===1)}</div>`:''}
+    <div class="fxl">Shelf</div><div class="fxg">${['Bottom','2nd from bottom','Middle','2nd from top','Top'].map((t,i)=>ch('shelf',i+1,t,f.shelf===i+1)).join('')}</div>
+    <div class="fxl">${f.sec?'Where along it':'Depth'}</div><div class="fxg">${[['front',f.sec?'Start':'Front'],['middle','Middle'],['back',f.sec?'End':'Back']].map(([v,t])=>ch('depth',v,t,f.depth===v)).join('')}</div>
+    <button class="btn ac" data-act="fixsave" ${(f.aisle&&f.dx)||f.sec?'':'disabled'}>Save & mark found</button>`}
   if(sheet.k==='loading')b=`<div style="padding:40px 0;text-align:center"><div class="spin"></div><p class="mu">${esc(sheet.t)}</p></div>`;
   return`<style>.rck{width:22px;height:22px;accent-color:var(--ac);flex:none}.spin{width:36px;height:36px;border-radius:50%;border:3px solid var(--ln);border-top-color:var(--ac);margin:0 auto 12px;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}</style>
 <div class="sheet-bg" data-act="closesheet"></div><div class="sheet" role="dialog" aria-modal="true"><div><div class="grab"></div>${b}</div></div>`}
@@ -680,8 +700,14 @@ document.addEventListener('click',e=>{
   if(a==='exit'){S.view='list';S.trip=null;S.list.forEach(x=>{delete x.skip});save();render()}
   if(a==='again'){S.list=[];S.trip=null;S.view='list';save();render()}
   if(a==='sheet'){sheet={k:t.dataset.k};render();if(sheet.k==='add')setTimeout(()=>$('#addi')?.focus(),50)}
-  if(a==='closesheet'){sheet=null;render()}});
-function pick(id){S.storeId=id;L=buildLayout(store());S.list=S.list.filter(x=>!x.done).map(x=>({...x,skip:false}));S.view='list';render();scrollTo(0,0)}
+  if(a==='closesheet'){sheet=null;render()}
+  if(a==='fixopen'){sheet={k:'fix',f:{shelf:3,depth:'middle'}};render()}
+  if(a==='fixset'){const f=sheet.f,g=t.dataset.g,v=t.dataset.v;
+    if(g==='aisle'){f.aisle=+v;delete f.sec;f.dx=f.dx||0}else if(g==='sec'){f.sec=v;delete f.aisle;delete f.dx}else if(g==='depth')f.depth=v;else f[g]=+v;render()}
+  if(a==='fixsave'){const T=S.trip,st=T.stops[T.i],f=sheet.f,sid=store().id;
+    (FIX[sid]=FIX[sid]||{})[norm(st.it.name)]={aisle:f.aisle,dx:f.dx,sec:f.sec,shelf:f.shelf,depth:f.depth};saveFix();
+    if(f.aisle>L.N)L=buildLayout(store(),f.aisle);sheet=null;toast('Saved — aisle will remember');advance(false)}});
+function pick(id){S.storeId=id;const mf=Math.max(0,...Object.values(FIX[id]||{}).map(f=>f.aisle||0));L=buildLayout(store(),mf);S.list=S.list.filter(x=>!x.done).map(x=>({...x,skip:false}));S.view='list';render();scrollTo(0,0)}
 
 /* ---------- live Kroger (Ralphs) data ---------- */
 let KSYNC=0;
