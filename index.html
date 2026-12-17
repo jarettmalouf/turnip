@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="aisle">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-192.png">
+<title>aisle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ee,#0b0c0b);--s1:light-dark(#fff,#151715);--s2:light-dark(#ece9e1,#1e211e);--ink:light-dark(#121411,#f4f2ec);--mu:light-dark(#686b63,#979a92);--ln:light-dark(#ddd9cf,#2a2d29);--ac:light-dark(#ea4a22,#ff5d3b);--ac2:light-dark(#fde3da,#3a1a12);--sg:light-dark(#557347,#b7cda6);--ice:light-dark(#2a87a8,#9cd2e6);--sh:light-dark(0 10px 30px #0000001a,0 10px 40px #0008)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.d{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:520px;margin:0 auto;min-height:100%;padding:max(14px,env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom));position:relative}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-bottom:10px}
+.wm{font:700 26px/1 "Inter Tight",Inter,system-ui,sans-serif,sans-serif;letter-spacing:-.04em;display:flex;align-items:baseline}
+.wm .i{position:relative}.wm .i::after{content:"";position:absolute;left:50%;top:-.02em;width:.2em;height:.2em;margin-left:-.1em;border-radius:50%;background:var(--ac)}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:99px;background:var(--s2);font-size:14px;font-weight:500}
+.chip.ac{background:var(--ac);color:#fff}
+.mu{color:var(--mu)}.sm{font-size:14px}.xs{font-size:13px}
+.card{background:var(--s1);border-radius:22px;padding:16px;border:1px solid var(--ln)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:18px;background:var(--ink);color:var(--bg);font:600 17px "Inter Tight",Inter,system-ui,sans-serif,sans-serif;width:100%;transition:transform .15s}
+.btn:active{transform:scale(.98)}
+.btn.ac{background:var(--ac);color:#fff}.btn.gh{background:var(--s2);color:var(--ink)}
+.btn[disabled]{opacity:.4}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%);z-index:5}
+.dock>div{max-width:488px;margin:0 auto;display:flex;gap:10px}
+.fade{animation:fade .35s ease both}@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.sheet-bg{position:fixed;inset:0;background:#0007;z-index:20;animation:fade .2s both}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:88%;overflow:auto;z-index:21;background:var(--s1);border-radius:26px 26px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));animation:up .3s cubic-bezier(.2,.8,.2,1) both}
+.sheet>div{max-width:488px;margin:0 auto}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--ln);margin:0 auto 14px}
+@keyframes up{from{transform:translateY(100%)}}
+.toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;z-index:40;animation:fade .25s both;max-width:90%}
+</style>
+<div id="app"><div class="top"><div class="wm">a<span class="i">ı</span>sle</div></div><p class="mu">Finding stores near you…</p></div>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const rng=seed=>()=>((seed=Math.imul(seed^seed>>>15,seed|1)^(seed+Math.imul(seed^seed>>>7,seed|61)))>>>0)/4294967296;
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const FT=2.3;
+const reduce=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- real stores near West LA ---------- */
+const STORES=[
+{id:'nijiya',name:'Nijiya Market',area:'Sawtelle',addr:'2130 Sawtelle Blvd',lat:34.0389,lng:-118.4426,fmt:'jp'},
+{id:'tj-olympic',name:"Trader Joe's",area:'West LA · Olympic',addr:'11755 W Olympic Blvd',lat:34.0341,lng:-118.4513,fmt:'tj'},
+{id:'ralphs-bundy',name:'Ralphs',area:'Bundy',addr:'12057 Wilshire Blvd',lat:34.0457,lng:-118.4696,fmt:'ralphs'},
+{id:'ralphs-westdale',name:'Ralphs',area:'Westdale',addr:'11361 National Blvd',lat:34.0279,lng:-118.4297,fmt:'ralphs'},
+{id:'wf-national',name:'Whole Foods Market',area:'West LA · National',addr:'11666 National Blvd',lat:34.0256,lng:-118.4370,fmt:'wf'},
+{id:'sprouts-ww',name:'Sprouts Farmers Market',area:'Westwood',addr:'1751 Westwood Blvd',lat:34.0476,lng:-118.4357,fmt:'sprouts'},
+{id:'gelsons-cc',name:"Gelson's",area:'Century City',addr:'10250 Santa Monica Blvd',lat:34.0584,lng:-118.4187,fmt:'gelsons'},
+{id:'ralphs-cc',name:'Ralphs',area:'Century City',addr:'10309 W Olympic Blvd',lat:34.0547,lng:-118.4128,fmt:'ralphs'},
+{id:'tj-pico',name:"Trader Joe's",area:'Santa Monica · Pico',addr:'3212 Pico Blvd',lat:34.0293,lng:-118.4566,fmt:'tj'},
+{id:'erewhon-sm',name:'Erewhon',area:'Santa Monica',addr:'2800 Wilshire Blvd',lat:34.0393,lng:-118.4712,fmt:'erewhon'},
+{id:'wf-sm',name:'Whole Foods Market',area:'Santa Monica',addr:'2201 Wilshire Blvd',lat:34.0353,lng:-118.4806,fmt:'wf'},
+{id:'vons-sm',name:'Vons',area:'Santa Monica',addr:'1311 Wilshire Blvd',lat:34.0279,lng:-118.4908,fmt:'ralphs'},
+{id:'mitsuwa',name:'Mitsuwa Marketplace',area:'Mar Vista',addr:'3760 S Centinela Ave',lat:34.0044,lng:-118.4310,fmt:'jp'}];
+const FMT={
+ralphs:{aisles:14,frozen:3,mirror:false,w:124},
+wf:{aisles:11,frozen:2,mirror:true,w:112,ren:{deli:'Prepared Foods',cheese:'Specialty Cheese'}},
+tj:{aisles:7,frozen:2,mirror:false,w:86,ren:{deli:'Dips & Prepared',seafood:'Fish case',meat:'Meat case',cheese:'Cheese case'}},
+gelsons:{aisles:11,frozen:2,mirror:true,w:110,ren:{deli:'Kitchen & Deli',wine:'Wine Cellar'}},
+sprouts:{aisles:10,frozen:2,mirror:false,w:104,ren:{deli:'Deli & Bulk'}},
+erewhon:{aisles:6,frozen:1,mirror:true,w:80,ren:{deli:'Hot Bar & Tonic Bar',meat:'Butcher'}},
+jp:{aisles:8,frozen:2,mirror:false,w:90,ren:{deli:'Bento & Sushi',seafood:'Sashimi & Seafood',wine:'Sake & Beer'}}};
+
+/* ---------- catalog ---------- */
+const CAT=[
+['breakfast','Cereal & Breakfast','dry','cereal,granola,oatmeal,oats,pancake mix,maple syrup,pop tarts,granola bars'],
+['coffee','Coffee & Tea','dry','coffee,ground coffee,coffee beans,tea,green tea,matcha,hot cocoa,coffee filters'],
+['baking','Baking','dry','flour,sugar,brown sugar,powdered sugar,baking soda,baking powder,vanilla extract,chocolate chips,yeast,cornstarch,cocoa powder,pumpkin pie filling,cake mix,frosting,sprinkles,evaporated milk,sweetened condensed milk,caramel sauce'],
+['spices','Spices & Seasonings','dry','salt,kosher salt,sea salt,black pepper,pepper,cinnamon,nutmeg,cumin,paprika,smoked paprika,chili powder,oregano,garlic powder,onion powder,red pepper flakes,bay leaves,taco seasoning,allspice,cloves,ground ginger,italian seasoning,poultry seasoning'],
+['oils','Oils & Vinegar','dry','olive oil,extra virgin olive oil,vegetable oil,canola oil,avocado oil,sesame oil,balsamic vinegar,red wine vinegar,apple cider vinegar,rice vinegar,cooking spray,truffle oil'],
+['pasta','Pasta & Sauce','dry','pasta,spaghetti,penne,rigatoni,linguine,lasagna noodles,marinara,pasta sauce,pesto,alfredo sauce,mac and cheese'],
+['rice','Rice, Grains & Beans','dry','rice,white rice,brown rice,jasmine rice,sushi rice,quinoa,couscous,lentils,dried beans,farro'],
+['canned','Canned Goods','dry','canned tomatoes,diced tomatoes,kidney beans,anchovies,tomato paste,black beans,pinto beans,chickpeas,refried beans,tuna,canned corn,coconut milk,cranberry sauce,fried onions,green chiles,canned pumpkin'],
+['soup','Soups & Broth','dry','chicken broth,chicken stock,beef broth,vegetable broth,soup,ramen,instant ramen,cup noodles,bouillon,stuffing mix,gravy'],
+['intl','International','dry','soy sauce,sriracha,tortillas,flour tortillas,corn tortillas,taco shells,salsa,enchilada sauce,fish sauce,curry paste,rice noodles,nori,hoisin,gochujang,panko'],
+['cond','Condiments & Spreads','dry','ketchup,mustard,dijon mustard,mayonnaise,mayo,hot sauce,bbq sauce,ranch,salad dressing,relish,pickles,olives,honey,peanut butter,jelly,jam,almond butter,nutella'],
+['snacks','Chips & Snacks','dry','chips,potato chips,tortilla chips,pretzels,popcorn,pita chips,beef jerky,rice cakes'],
+['crackers','Crackers & Cookies','dry','crackers,oreos,cookies,graham crackers,goldfish,animal crackers,water crackers'],
+['candy','Candy','dry','candy,chocolate bar,chocolate,dark chocolate,gummy bears,mints,gum,marshmallows'],
+['nuts','Nuts & Dried Fruit','dry','almonds,walnuts,pecans,cashews,peanuts,pistachios,raisins,dried cranberries,trail mix'],
+['bev','Beverages','dry','soda,cola,coke,ginger ale,gatorade,energy drink,lemonade,apple juice,coconut water,tonic water'],
+['water','Water & Sparkling','dry','water,bottled water,sparkling water,la croix,mineral water'],
+['paper','Paper & Plastic','dry','paper towels,toilet paper,napkins,trash bags,aluminum foil,plastic wrap,ziploc bags,parchment paper,paper plates,cups,red solo cups,toothpicks'],
+['clean','Cleaning & Laundry','dry','dish soap,laundry detergent,sponges,all purpose cleaner,bleach,dishwasher pods,fabric softener'],
+['health','Health & Beauty','dry','ibuprofen,advil,tylenol,vitamins,electrolytes,pedialyte,toothpaste,toothbrush,shampoo,conditioner,deodorant,band-aids,sunscreen,razors,floss,body wash,tums'],
+['pet','Pet','dry','dog food,cat food,dog treats,cat litter,poop bags'],
+['baby','Baby','dry','diapers,wipes,baby food,formula'],
+['fzmeal','Frozen Meals & Pizza','fz','frozen pizza,frozen dumplings,potstickers,frozen burritos,frozen meals,pot pies,frozen lasagna,orange chicken'],
+['fzsweet','Ice Cream & Desserts','fz','ice cream,vanilla ice cream,gelato,popsicles,frozen pie,whipped topping,cool whip,mochi'],
+['fzveg','Frozen Fruit & Veg','fz','frozen peas,frozen berries,frozen broccoli,frozen corn,frozen spinach,frozen fruit,hash browns,french fries,tater tots,pie crust,frozen pie crust,puff pastry'],
+['fzbk','Frozen Breakfast & Ice','fz','waffles,frozen waffles,breakfast sandwiches,ice,bagged ice'],
+['pwall','Produce · Misted wall','pwall','lettuce,romaine,spinach,kale,arugula,mixed greens,cilantro,parsley,basil,rosemary,thyme,sage,mint,dill,green onions,scallions,celery,broccoli,asparagus,green beans,bok choy,fresh herbs'],
+['produce','Produce','produce','apples,apple,granny smith apples,honeycrisp apples,bananas,lemons,limes,oranges,blood oranges,strawberries,blueberries,raspberries,grapes,avocados,tomatoes,cherry tomatoes,onions,yellow onion,red onion,white onion,garlic,shallots,potatoes,russet potatoes,yukon gold potatoes,sweet potatoes,carrots,bell peppers,jalapenos,cucumbers,zucchini,mushrooms,ginger,fresh ginger,corn,watermelon,pineapple,mango,peaches,pears,cranberries,butternut squash,cabbage,cauliflower,eggplant'],
+['bakery','Bakery','bakery','bread,sourdough,baguette,bagels,croissants,rolls,dinner rolls,hamburger buns,hot dog buns,muffins,cake,donuts,english muffins,brioche,pita,birthday cake'],
+['deli','Deli & Prepared','deli','rotisserie chicken,prosciutto,salami,turkey slices,deli turkey,ham,hummus,guacamole,sushi,prepared meals,deli meat,pastrami'],
+['cheese','Cheese Shop','cheese','brie,manchego,parmesan,parmigiano,gruyere,goat cheese,feta,burrata,blue cheese,camembert,pecorino,fresh mozzarella'],
+['meat','Meat','meat','chicken breast,chicken thighs,chicken wings,whole chicken,ground beef,ribeye,steak,steaks,new york strip,wagyu,pork chops,pork shoulder,bacon,pancetta,guanciale,sausage,italian sausage,ground turkey,turkey,whole turkey,lamb chops,hot dogs,short ribs,filet mignon,carne asada'],
+['seafood','Seafood','seafood','salmon,shrimp,tuna steak,cod,halibut,scallops,crab,lobster,oysters,caviar,smoked salmon,sea bass,sashimi'],
+['dairy','Dairy','dairy','milk,whole milk,2% milk,oat milk,almond milk,butter,unsalted butter,salted butter,heavy cream,heavy whipping cream,half and half,sour cream,cream cheese,yogurt,greek yogurt,cheddar,shredded cheese,mozzarella,string cheese,cottage cheese,orange juice,creamer,coffee creamer,whipped cream,cold brew,kombucha,tofu,refrigerated dough,biscuits,miso,mexican cheese,cotija'],
+['eggs','Eggs','eggs','eggs,egg,large eggs,egg whites,dozen eggs'],
+['wine','Wine, Beer & Spirits','wine','wine,red wine,white wine,champagne,prosecco,rose,beer,ipa,lager,seltzer,hard seltzer,tequila,vodka,whiskey,bourbon,gin,rum,sake,mezcal'],
+['floral','Floral & Gifts','floral','flowers,fresh flowers,roses,bouquet,candles,balloons,greeting card,birthday card'],
+['service','Customer Service','service','']];
+const CATS={},INDEX={};
+CAT.forEach(([k,label,zone,items])=>{CATS[k]={k,label,zone};items.split(',').filter(Boolean).forEach(n=>{INDEX[n]=k})});
+const NAMES=Object.keys(INDEX).sort((a,b)=>b.length-a.length);
+const DRY=CAT.filter(c=>c[2]==='dry').map(c=>c[0]);
+const FZ=CAT.filter(c=>c[2]==='fz').map(c=>c[0]);
+const HINT=[[/chicken|beef|pork|lamb|steak|turkey|veal|duck|ribs|brisket/,'meat'],[/fish|shrimp|prawn|clam|mussel|crab|lobster|squid|octopus/,'seafood'],[/cheese/,'dairy'],[/milk|cream|yogurt|butter/,'dairy'],[/frozen/,'fzmeal'],[/bread|bun|roll|cake|pastry|tart/,'bakery'],[/sauce|dressing|marinade/,'cond'],[/juice|drink|soda|tea|coffee/,'bev'],[/seasoning|spice|powder|dried/,'spices'],[/wine|beer|vodka|liquor/,'wine'],[/soap|cleaner|detergent/,'clean'],[/fruit|berr|melon|lettuce|herb|pepper|squash|bean sprouts|veg/,'produce']];
+
+/* ---------- parsing / matching ---------- */
+const norm=s=>s.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9%&' -]/g,' ').replace(/\s+/g,' ').trim();
+function lookup(name){
+  const n=norm(name);if(!n)return null;
+  for(const v of [n,n.replace(/ies$/,'y'),n.replace(/es$/,''),n.replace(/s$/,''),n+'s',n+'es'])if(INDEX[v])return INDEX[v];
+  for(const c of NAMES)if(new RegExp('(^| )'+c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'( |$)').test(n))return INDEX[c];
+  for(const[r,k]of HINT)if(r.test(n))return k;
+  return null}
+function parseLine(raw){
+  let s=raw.replace(/^[\s\-–*•·▪◦☐☑✓✔\[\]x]*\s(?=\S)|^[\-–*•·▪◦☐☑]+/i,'').replace(/^\d+[.)]\s+/,'').trim();
+  if(!s)return null;let qty='';
+  const m=s.match(/^(\d+(?:[./]\d+)?|a dozen|one|two|three|four|five|six)\s*(x|lbs?|pounds?|oz|cans?|bags?|boxes?|bottles?|packs?|dozen|bunch(?:es)?|heads?|jars?|cartons?|pints?|loaf|loaves|sticks?|cups?)?\.?\s+(?:of\s+)?(.+)$/i);
+  if(m){qty=(m[1]+(m[2]?' '+m[2]:'')).trim();s=m[3]}
+  const t=s.match(/^(.*?)\s*(?:x\s*|×\s*)(\d+)$/i);if(t){s=t[1];qty=t[2]}
+  s=s.replace(/\s*\(.*?\)\s*/g,' ').trim();
+  return s?{name:s,qty}:null}
+const splitText=txt=>txt.split(/\n|,(?![^(]*\))|;/).map(parseLine).filter(Boolean);
+
+/* ---------- store layout ---------- */
+function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function buildLayout(store){
+  const f=FMT[store.fmt],W=f.w,H=72,N=f.aisles,ND=N-f.frozen,A0=28,A1=W-16,sp=(A1-A0)/N,YT=14,YB=56;
+  const M=x=>f.mirror?W-x:x, MR=(x,w)=>f.mirror?W-x-w:x;
+  const L={W,H,N,store,f,sp,YT,YB,CB:11,CF:59,aisles:[],secs:{},cats:{},block:[Math.min(M(A0),M(A1)),Math.max(M(A0),M(A1))]};
+  for(let k=0;k<N;k++)L.aisles.push({n:k+1,x:M(A0+(k+.5)*sp),frozen:k>=ND,cats:[]});
+  const assign=(keys,aisles)=>{
+    const sides=[];aisles.forEach(a=>sides.push([a,-1],[a,1]));
+    const groups=sides.map(()=>[]);
+    keys.forEach((k,i)=>groups[Math.floor(i*sides.length/keys.length)].push(k));
+    groups.forEach((g,j)=>g.forEach((k,i)=>{const[a,dx]=sides[j],b0=Math.round(i*10/g.length),b1=Math.round((i+1)*10/g.length);
+      L.cats[k]={a,dx,b0,b1};a.cats.push(CATS[k].label)}))};
+  const r=rng(hash(store.id));
+  assign(shuffle(DRY.slice(),r),L.aisles.slice(0,ND));
+  assign(shuffle(FZ.slice(),r),L.aisles.slice(ND));
+  const meatEnd=35+(W-49)*.55, ren=f.ren||{};
+  const S=(key,rect,line,wall,shelves,kind)=>{
+    L.secs[key]={key,name:ren[key]||CATS[key].label.replace('Produce · ',''),rect:[MR(rect[0],rect[2]),rect[1],rect[2],rect[3]],
+      line:line.map(([x,y])=>({x:M(x),y})),wall:[f.mirror?-wall[0]:wall[0],wall[1]],shelves,kind}};
+  S('deli',[0,0,24,9],[[3,10.5],[21,10.5]],[0,-1],1,'counter');
+  S('cheese',[25,0,9,9],[[26,10.5],[33,10.5]],[0,-1],3,'case');
+  S('meat',[35,0,meatEnd-35,9],[[37,10.5],[meatEnd-2,10.5]],[0,-1],3,'case');
+  S('seafood',[meatEnd+1,0,W-14-meatEnd,9],[[meatEnd+3,10.5],[W-16,10.5]],[0,-1],1,'counter');
+  S('dairy',[W-10,10,10,27],[[W-13,15],[W-13,36]],[1,0],5,'wall');
+  S('eggs',[W-10,38,10,7],[[W-13,39],[W-13,44]],[1,0],4,'wall');
+  S('wine',[W-10,46,10,12],[[W-13,47],[W-13,56]],[1,0],5,'wall');
+  S('pwall',[0,10,4,47],[[6.5,15],[6.5,55]],[-1,0],3,'wall');
+  S('produce',[10,15,11,41],[[23,16],[23,55]],[-1,0],2,'tables');
+  S('bakery',[0,61,22,11],[[3,59.5],[20,59.5]],[0,1],5,'wall');
+  S('floral',[W-27,62,9,6],[[W-26,60.5],[W-19,60.5]],[0,1],2,'wall');
+  S('service',[27,62,10,9],[[28,60.5],[36,60.5]],[0,1],1,'counter');
+  L.checkout={x:M((40+W-28)/2),y:60.5};L.checkRect=[MR(40,W-68),63,W-68,8];
+  L.entry={x:M(W-6),y:69};
+  return L}
+
+const SHORT={deli:'Deli',cheese:'Cheese',meat:'Meat',seafood:'Seafood',dairy:'Dairy',eggs:'Eggs',wine:'Wine',pwall:'Greens',produce:'Produce',bakery:'Bakery',floral:'Floral',service:'Service'};
+const SHELFNAME=['Bottom','2nd from bottom','Middle','Eye level','Top'];
+function shelfFor(name,shelves,h){
+  if(shelves<=1)return 1;
+  if(shelves<5)return 1+h%shelves;
+  if(/water|flour|sugar|rice|dog food|cat litter|detergent|toilet paper|paper towels|bleach|diapers|soda|bagged/.test(name))return 1;
+  if(/cereal|candy|goldfish|oreos|gummy|pop tarts|animal crackers|marshmallow/.test(name))return 2;
+  if(/truffle|caviar|olive oil|balsamic|matcha|champagne|wagyu/.test(name))return 4;
+  return [4,3,2,4,3,5,4,2][h%8]}
+function locate(L,item){
+  const key=item.cat||'service',c=CATS[key]||CATS.service,h=hash(item.name.toLowerCase());
+  const nm=norm(item.name);
+  if(c.zone==='dry'||c.zone==='fz'){
+    const p=L.cats[key],span=Math.max(1,p.b1-p.b0),bay=p.b0+1+h%span;
+    const y=L.YB-1-((bay-.5)/10)*(L.YB-L.YT-2);
+    return{kind:'aisle',aisle:p.a.n,frozen:p.a.frozen,cat:c.label,stand:{x:p.a.x,y,aisle:p.a.n},shelfPt:{x:p.a.x+p.dx*2.4,y},
+      bay,bays:10,shelf:shelfFor(nm,5,h),shelves:5,name:'Aisle '+p.a.n}}
+  const s=L.secs[key]||L.secs.service,[a,b]=s.line,t=s.line.length?((h%89)/88):.5;
+  const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,len=Math.hypot(b.x-a.x,b.y-a.y),bays=Math.max(1,Math.round(len/5));
+  return{kind:s.kind,sec:key,cat:c.label,stand:{x,y,aisle:null},shelfPt:{x:x+s.wall[0]*3,y:y+s.wall[1]*3},
+    bay:Math.min(bays,1+Math.floor(t*bays)),bays,shelf:shelfFor(nm,s.shelves,h),shelves:s.shelves,name:s.name}}
+
+/* ---------- routing ---------- */
+const plen=pts=>pts.reduce((s,p,i)=>i?s+Math.abs(p.x-pts[i-1].x)+Math.abs(p.y-pts[i-1].y):0,0);
+function blocked(L,p,q){
+  const[x0,x1]=L.block;
+  if(Math.abs(p.y-q.y)<1e-6){const y=p.y;return y>L.YT-.5&&y<L.YB+.5&&Math.max(p.x,q.x)>x0&&Math.min(p.x,q.x)<x1}
+  const x=p.x;return x>x0&&x<x1&&Math.max(p.y,q.y)>L.YT-.5&&Math.min(p.y,q.y)<L.YB+.5}
+function openPath(L,p,q){
+  const c=[[p,{x:q.x,y:p.y},q],[p,{x:p.x,y:q.y},q]];
+  for(const y of[L.CB,L.CF])c.push([p,{x:p.x,y},{x:q.x,y},q]);
+  let best=c[c.length-1],bl=1e9;
+  for(const pts of c){let ok=true;for(let i=1;i<pts.length;i++)if(blocked(L,pts[i-1],pts[i])){ok=false;break}
+    if(ok){const l=plen(pts);if(l<bl){bl=l;best=pts}}}
+  return best}
+function route(L,a,b){
+  if(a.aisle&&a.aisle===b.aisle)return[a,b];
+  const ex=p=>p.aisle?[{x:p.x,y:L.CB},{x:p.x,y:L.CF}]:[p];
+  let best=null,bl=1e9;
+  for(const ea of ex(a))for(const eb of ex(b)){
+    const mid=openPath(L,ea,eb),pts=[a,...mid,b],l=plen(pts);if(l<bl){bl=l;best=pts}}
+  return best.filter((p,i,arr)=>!i||Math.abs(p.x-arr[i-1].x)+Math.abs(p.y-arr[i-1].y)>1e-6)}
+function order(L,start,pts,end){
+  const n=pts.length;if(!n)return[];
+  const all=[start,...pts,end],m=all.length,d=all.map(()=>new Array(m).fill(0));
+  for(let i=0;i<m;i++)for(let j=i+1;j<m;j++)d[i][j]=d[j][i]=plen(route(L,all[i],all[j]));
+  const used=new Set,seq=[];let cur=0;
+  while(seq.length<n){let bj=-1,bd=1e9;for(let j=1;j<=n;j++)if(!used.has(j)&&d[cur][j]<bd){bd=d[cur][j];bj=j}seq.push(bj);used.add(bj);cur=bj}
+  const p=[0,...seq,m-1];let imp=true,g=0;
+  while(imp&&g++<60){imp=false;for(let i=1;i<p.length-2;i++)for(let k=i+1;k<p.length-1;k++){
+    const A=p[i-1],B=p[i],C=p[k],E=p[k+1];
+    if(d[A][C]+d[B][E]<d[A][B]+d[C][E]-.01){p.splice(i,k-i+1,...p.slice(i,k+1).reverse());imp=true}}}
+  return p.slice(1,-1).map(j=>j-1)}
+const dir=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy)||1;return{x:dx/l,y:dy/l}};
+const cross=(a,b)=>a.x*b.y-a.y*b.x;
+function describe(L,path,loc,prevLoc,prevH){
+  const segs=[];for(let i=1;i<path.length;i++)segs.push(dir(path[i-1],path[i]));
+  const len=plen(path),h=segs.length&&len>=1?segs[segs.length-1]:prevH;
+  const v=dir(loc.stand,loc.shelfPt),side=cross(h,v)>0?'right':'left';
+  let man='straight',title;
+  const where=loc.kind==='aisle'?`Aisle ${loc.aisle}`:loc.name;
+  if(len<1){man='here';title='Right here'}
+  else if(prevLoc&&loc.aisle&&prevLoc.aisle===loc.aisle){
+    if(prevH.x*h.x+prevH.y*h.y<0){man='uturn';title=`Turn around in Aisle ${loc.aisle}`}else title=`Keep going down Aisle ${loc.aisle}`}
+  else if(prevLoc&&loc.sec&&prevLoc.sec===loc.sec){
+    if(prevH.x*h.x+prevH.y*h.y<0){man='uturn';title=`Turn back along ${loc.name}`}else title=`A few steps along ${loc.name}`}
+  else{
+    const ds=[prevH,...segs];let t=0;
+    for(let i=ds.length-1;i>0;i--){const c=cross(ds[i-1],ds[i]);if(Math.abs(c)>.5){t=c;break}
+      if(ds[i-1].x*ds[i].x+ds[i-1].y*ds[i].y<-.5){t=9;break}}
+    man=t===9?'uturn':t>0?'right':t<0?'left':'straight';
+    title=loc.kind==='aisle'?(man==='left'||man==='right'?`Turn ${man} into Aisle ${loc.aisle}`:man==='uturn'?`Turn around to Aisle ${loc.aisle}`:`Straight into Aisle ${loc.aisle}`):`Head to ${loc.name}`}
+  return{man,title,side,ft:Math.round(len*FT/5)*5,h,where}}
+
+/* ---------- state ---------- */
+const ORIGIN={lat:34.0435,lng:-118.4545,src:'default'};
+let S={view:'arrive',origin:ORIGIN,storeId:null,list:[],tab:'type',cold:true,mode:'pov',trip:null,locMsg:'Locating…'};
+let L=null,sheet=null;
+try{const sv=JSON.parse(localStorage.getItem('aisle.v1')||'null');if(sv){S.list=sv.list||[];S.cold=sv.cold!==false}}catch(e){}
+const save=()=>{try{localStorage.setItem('aisle.v1',JSON.stringify({list:S.list,cold:S.cold}))}catch(e){}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const store=()=>STORES.find(s=>s.id===S.storeId);
+const km=(a,b)=>{const R=6371,t=Math.PI/180,dl=(b.lat-a.lat)*t,dn=(b.lng-a.lng)*t,x=Math.sin(dl/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const mi=k=>{const m=k*.621;return m<.1?Math.round(m*5280/10)*10+' ft':m.toFixed(1)+' mi'};
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2200)}
+function addItems(arr){
+  const unknown=[];
+  for(const it of arr){
+    const name=it.name.trim();if(!name)continue;
+    if(S.list.some(x=>norm(x.name)===norm(name)&&!x.done))continue;
+    const cat=lookup(name);const o={id:uid(),name:cap(name),qty:it.qty||'',cat:cat||'service',guess:!cat};
+    S.list.push(o);if(!cat)unknown.push(o)}
+  save();if(unknown.length)classify(unknown);
+  return arr.length}
+
+/* ---------- Claude (optional) ---------- */
+let sampleP=null;
+function getSample(){if(!sampleP)sampleP=(async()=>{try{if(!window.claude?.use)return null;return await Promise.race([claude.use('sample'),new Promise(r=>setTimeout(()=>r(null),5000))])}catch(e){return null}})();return sampleP}
+async function classify(items){
+  const s=await getSample();if(!s)return;
+  const keys=CAT.filter(c=>c[0]!=='service').map(c=>c[0]+': '+c[1]).join('\n');
+  try{
+    const res=await s.json(`Assign each grocery item to exactly one store department key from this list:\n${keys}\n\nItems:\n${items.map(i=>'- '+i.name).join('\n')}\n\nReturn JSON only: {"items":[{"name":string,"key":string}]} using the keys exactly.`,{modelTier:'quick'});
+    for(const r of res?.items||[]){const o=items.find(i=>norm(i.name)===norm(String(r.name)));if(o&&CATS[r.key]){o.cat=r.key;o.guess=false}}
+    save();if(S.view==='list')render();else if(S.view==='nav'&&S.trip)replan()}catch(e){}}
+
+/* ---------- recipes & surprise lists ---------- */
+const RECIPES={
+'apple pie':[['granny smith apples','7','e','Tart apples hold their shape'],['pie crust','2','e','Top and bottom'],['sugar','','e',''],['unsalted butter','','e','Dot the filling, flaky crust'],['flour','','e','Thickens the filling'],['cinnamon','','r','The classic warmth'],['lemons','1','r','Brightens the apples'],['brown sugar','','r','Deeper caramel notes'],['nutmeg','','o','Just a pinch'],['eggs','','o','Egg wash for a glossy top'],['vanilla ice cream','','o','À la mode'],['allspice','','o','Old-school spice note'],['salt','','o','You probably have it']],
+'tacos':[['corn tortillas','','e',''],['carne asada','2 lbs','e',''],['white onion','','e',''],['cilantro','','e',''],['limes','4','e',''],['salsa','','r',''],['avocados','3','r',''],['jalapenos','','o',''],['cotija','','o',''],['radishes','','o','Crunch']],
+'carbonara':[['spaghetti','1 lb','e',''],['guanciale','','e','Pancetta works too'],['eggs','','e','Yolks make the sauce'],['pecorino','','e',''],['black pepper','','e','Freshly cracked'],['parmesan','','r',''],['salt','','o','For the pasta water'],['parsley','','o','Garnish']],
+'chocolate chip cookies':[['flour','','e',''],['unsalted butter','','e',''],['chocolate chips','','e',''],['brown sugar','','e',''],['sugar','','e',''],['eggs','','e',''],['baking soda','','e',''],['vanilla extract','','r',''],['sea salt','','o','Flaky salt on top'],['walnuts','','o','']],
+'guacamole':[['avocados','4','e',''],['limes','2','e',''],['white onion','','e',''],['cilantro','','r',''],['jalapenos','','r',''],['tomatoes','','o',''],['tortilla chips','','r','To scoop']],
+'pancakes':[['flour','','e',''],['milk','','e',''],['eggs','','e',''],['baking powder','','e',''],['butter','','e',''],['maple syrup','','r',''],['blueberries','','o',''],['vanilla extract','','o','']],
+'lasagna':[['lasagna noodles','1 box','e',''],['ground beef','1 lb','e',''],['marinara','2 jars','e',''],['ricotta','','e',''],['mozzarella','','e',''],['parmesan','','r',''],['eggs','','r','Binds the ricotta'],['garlic','','r',''],['basil','','o',''],['italian sausage','','o','Half beef, half sausage']],
+'chicken stir fry':[['chicken thighs','1.5 lbs','e',''],['broccoli','','e',''],['bell peppers','2','e',''],['soy sauce','','e',''],['garlic','','e',''],['fresh ginger','','r',''],['jasmine rice','','r',''],['sesame oil','','r',''],['green onions','','o',''],['sriracha','','o','']],
+'banana bread':[['bananas','3 very ripe','e',''],['flour','','e',''],['sugar','','e',''],['unsalted butter','','e',''],['eggs','','e',''],['baking soda','','e',''],['vanilla extract','','r',''],['walnuts','','o',''],['chocolate chips','','o',''],['salt','','o','']],
+'smash burgers':[['ground beef','2 lbs (80/20)','e',''],['hamburger buns','','e',''],['cheddar','','e','American works too'],['white onion','','r',''],['pickles','','r',''],['ketchup','','r',''],['mustard','','o',''],['mayonnaise','','o',''],['lettuce','','o',''],['french fries','','o','']],
+'caesar salad':[['romaine','2 heads','e',''],['parmesan','','e',''],['lemons','2','e',''],['baguette','','r','For croutons'],['garlic','','e',''],['dijon mustard','','r',''],['olive oil','','e',''],['eggs','','o','Yolk for real dressing'],['anchovies','','o',''],['chicken breast','','o','Make it a meal']],
+'chili':[['ground beef','2 lbs','e',''],['kidney beans','2 cans','e',''],['diced tomatoes','2 cans','e',''],['yellow onion','','e',''],['chili powder','','e',''],['garlic','','r',''],['cumin','','r',''],['bell peppers','','r',''],['shredded cheese','','o',''],['sour cream','','o',''],['green onions','','o','']]};
+const MODES=[
+['Date night','ribeye,asparagus,garlic,salted butter,rosemary,red wine,baguette,burrata,strawberries,dark chocolate,fresh flowers,candles'],
+['Hangover rescue','gatorade,pedialyte,eggs,bacon,sourdough,avocados,hot sauce,coconut water,ginger ale,potato chips,advil,frozen pizza'],
+['Game day','tortilla chips,salsa,avocados,limes,chicken wings,hot sauce,ranch,celery,beer,shredded cheese,sour cream,bagged ice,red solo cups'],
+['Thanksgiving panic','whole turkey,stuffing mix,cranberry sauce,russet potatoes,unsalted butter,heavy cream,green beans,fried onions,canned pumpkin,pie crust,whipped cream,dinner rolls,chicken broth,sage,thyme'],
+['Broke college kid','instant ramen,eggs,white rice,peanut butter,bread,bananas,frozen pizza,pasta,marinara,coffee,hot sauce'],
+['Gelson’s flex','wagyu,caviar,champagne,truffle oil,brie,manchego,prosciutto,sourdough,blood oranges,sparkling water,fresh flowers,extra virgin olive oil,oysters'],
+['Sunday meal prep','chicken breast,brown rice,broccoli,sweet potatoes,spinach,greek yogurt,eggs,olive oil,quinoa,bell peppers,salmon,lemons'],
+['Taco Tuesday','corn tortillas,carne asada,white onion,cilantro,limes,salsa,avocados,cotija,black beans,mexican cheese,beer'],
+['Movie night','popcorn,candy,gummy bears,ice cream,soda,pizza,chocolate bar,pretzels,la croix'],
+['Pure chaos',null]];
+
+/* ---------- trip ---------- */
+function startTrip(){
+  S.trip={stops:[],i:0,pos:L.entry,h:{x:0,y:-1},t0:Date.now(),skipped:[]};
+  replan();S.view='overview';render()}
+function replan(){
+  const T=S.trip,done=T.stops.slice(0,T.i);
+  const pending=S.list.filter(x=>!x.done&&!x.skip);
+  const locs=pending.map(it=>({it,loc:locate(L,it)}));
+  const warm=locs.filter(o=>!(S.cold&&o.loc.frozen)),cold=locs.filter(o=>S.cold&&o.loc.frozen);
+  const o1=order(L,T.pos,warm.map(o=>o.loc.stand),L.checkout).map(i=>warm[i]);
+  const last=o1.length?o1[o1.length-1].loc.stand:T.pos;
+  const o2=order(L,last,cold.map(o=>o.loc.stand),L.checkout).map(i=>cold[i]);
+  const seq=[...o1,...o2];let prev=T.pos,ph=T.h,pl=done.length?done[done.length-1].loc:null;
+  const stops=seq.map(o=>{const path=route(L,prev,o.loc.stand),d=describe(L,path,o.loc,pl,ph);prev=o.loc.stand;ph=d.h;pl=o.loc;return{...o,path,...d}});
+  const fin=route(L,prev,L.checkout);
+  T.stops=[...done,...stops];T.final={path:fin,ft:Math.round(plen(fin)*FT/5)*5};
+  T.total=plen([T.pos,...stops.flatMap(s=>s.path),...fin])*FT}
+function advance(skip){
+  const T=S.trip,st=T.stops[T.i];if(!st)return;
+  st.it[skip?'skip':'done']=true;if(skip)T.skipped.push(st.it.name);
+  const from=T.pos;T.pos=st.loc.stand;T.h=st.h;T.i++;
+  try{navigator.vibrate?.(skip?[8]:[12,40,12])}catch(e){}
+  save();
+  if(T.i>=T.stops.length){S.view='done';render();return}
+  render();animateYou(T.stops[T.i].path)}
+function remaining(){const T=S.trip,left=T.stops.slice(T.i);const ft=left.reduce((s,x)=>s+plen(x.path),0)*FT+T.final.ft;return{ft,min:Math.max(1,Math.round((ft/3.2+left.length*14)/60))}}
+
+/* ---------- drawing ---------- */
+function mapSVG(opts={}){
+  const{W,H}=L,T=S.trip,f=L.f;let g='';
+  g+=`<rect x=".5" y=".5" width="${W-1}" height="${H-1}" rx="3" class="fl"/>`;
+  for(const s of Object.values(L.secs)){const[x,y,w,h]=s.rect,act=opts.hi&&opts.hi===s.key;
+    g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.4" class="sec ${s.key}${act?' on':''}"/>`;
+    const lx=x+w/2,ly=y+h/2,vert=h>w*1.6;
+    g+=`<text x="${lx}" y="${ly}" class="lb${vert?' v':''}" ${vert?`transform="rotate(-90 ${lx} ${ly})"`:''}>${esc(SHORT[s.key]||s.name)}</text>`}
+  if(L.secs.produce){const[x,y,w]=L.secs.produce.rect;for(let i=0;i<5;i++)g+=`<rect x="${x+1}" y="${y+2+i*8}" width="${w-2}" height="5.5" rx="1.2" class="tbl"/>`}
+  const[cx,cy,cw]=L.checkRect;for(let i=0;i<Math.floor(cw/5);i++)g+=`<rect x="${cx+i*5+1}" y="${cy}" width="2.2" height="6" rx=".6" class="lane"/>`;
+  g+=`<text x="${cx+cw/2}" y="${cy+8.3}" class="lb s">Checkout</text>`;
+  for(let k=0;k<=L.N;k++){const x0=Math.min(L.block[0],L.block[1])+k*L.sp,fz=(k>0&&L.aisles[k-1]?.frozen)||(k<L.N&&L.aisles[k]?.frozen&&f.mirror);
+    const isFz=L.aisles.some(a=>a.frozen&&Math.abs(a.x-(x0-L.sp/2))<.1)||L.aisles.some(a=>a.frozen&&Math.abs(a.x-(x0+L.sp/2))<.1);
+    g+=`<rect x="${x0-L.sp*.22}" y="${L.YT}" width="${L.sp*.44}" height="${L.YB-L.YT}" rx=".8" class="gon${isFz?' fz':''}"/>`}
+  for(const a of L.aisles)g+=`<text x="${a.x}" y="${L.YB+2.6}" class="an${opts.aisle===a.n?' on':''}">${a.n}</text>`;
+  g+=`<path d="M${L.entry.x-3} ${H-.6}h6" class="door"/><text x="${L.entry.x}" y="${H-2.2}" class="lb s">In</text>`;
+  if(T){
+    const all=[T.stops[0]?.path[0]||L.entry,...T.stops.flatMap(s=>s.path.slice(1)),...T.final.path.slice(1)];
+    const done=T.stops.slice(0,T.i).flatMap(s=>s.path.slice(1));
+    const d=pts=>pts.map((p,i)=>(i?'L':'M')+p.x.toFixed(2)+' '+p.y.toFixed(2)).join('');
+    const tl=plen(all);
+    g+=`<path d="${d(all)}" class="rt${opts.draw?' draw':''}" style="--l:${tl.toFixed(1)}"/>`;
+    if(done.length)g+=`<path d="${d([all[0],...done])}" class="rt dn"/>`;
+    const seen=new Set;
+    T.stops.forEach((s,i)=>{const k=s.loc.stand.x.toFixed(1)+','+s.loc.stand.y.toFixed(1);if(seen.has(k))return;seen.add(k);
+      const cur=i===T.i&&S.view==='nav',dn=i<T.i;
+      g+=`<g class="stp${cur?' cur':''}${dn?' dn':''}"><circle cx="${s.loc.stand.x}" cy="${s.loc.stand.y}" r="${cur?2.4:1.9}"/>${opts.nums!==false?`<text x="${s.loc.stand.x}" y="${s.loc.stand.y+.75}">${i+1}</text>`:''}</g>`});
+    if(S.view==='nav')g+=`<g id="you" transform="translate(${T.pos.x} ${T.pos.y})"><circle r="3.6" class="halo"/><circle r="1.6" class="me"/></g>`}
+  return`<svg viewBox="-1 -1 ${W+2} ${H+2}" class="map" role="img" aria-label="Store map with route">${g}</svg>`}
+function animateYou(path){
+  const el=$('#you');if(!el||!path||reduce)return;
+  const tl=plen(path);if(tl<.5)return;const t0=performance.now(),dur=Math.min(1400,300+tl*12);
+  const step=now=>{let t=Math.min(1,(now-t0)/dur);t=t<.5?2*t*t:1-(-2*t+2)**2/2;let r=t*tl;let p=path[0];
+    for(let i=1;i<path.length;i++){const sl=Math.abs(path[i].x-path[i-1].x)+Math.abs(path[i].y-path[i-1].y);if(r<=sl){const k=sl?r/sl:0;p={x:path[i-1].x+(path[i].x-path[i-1].x)*k,y:path[i-1].y+(path[i].y-path[i-1].y)*k};break}r-=sl;p=path[i]}
+    el.setAttribute('transform',`translate(${p.x} ${p.y})`);if(t<1)requestAnimationFrame(step)};
+  el.setAttribute('transform',`translate(${path[0].x} ${path[0].y})`);requestAnimationFrame(step)}
+function pov(st){
+  const vx=180,vy=96,top=14,bot=236,D=9,HB=2;
+  const P=(x,y,d)=>{const s=1/(1+d*.34);return(vx+(x-vx)*s).toFixed(1)+','+(vy+(y-vy)*s).toFixed(1)};
+  const Q=(x,y0,y1,d0,d1,cls,extra='')=>`<polygon points="${P(x,y0,d0)} ${P(x,y0,d1)} ${P(x,y1,d1)} ${P(x,y1,d0)}" class="${cls}" ${extra}/>`;
+  const loc=st.loc,n=loc.shelves,hit=loc.shelf,isA=loc.kind==='aisle';
+  const sides=isA?['left','right']:[st.side];
+  let g=`<rect width="360" height="250" class="sky"/><polygon points="${P(0,bot,0)} ${P(360,bot,0)} ${P(360,bot,D)} ${P(0,bot,D)}" class="flr"/>`;
+  for(let b=0;b<D;b+=1)g+=`<polygon points="${P(0,bot,b)} ${P(360,bot,b)} ${P(360,bot,b+.04)} ${P(0,bot,b+.04)}" class="tile"/>`;
+  g+=`<polygon points="${P(0,top,D)} ${P(360,top,D)} ${P(360,bot,D)} ${P(0,bot,D)}" class="end"/>`;
+  let hitC=null;
+  for(const sd of sides){const x=sd==='left'?0:360,cnt=loc.kind==='counter'?1:n;
+    for(let b=0;b<D;b++)for(let s=0;s<cnt;s++){
+      const y1=bot-s*(bot-top)/cnt,y0=bot-(s+1)*(bot-top)/cnt,on=sd===st.side&&s===hit-1&&b===HB;
+      g+=Q(x,y0+2,y1,b,b+1,on?'hit':'sh'+((b+s)%2));
+      if(loc.kind!=='counter')for(const[a,c]of[[.12,.42],[.55,.86]]){const hh=(y1-y0-2)*(.45+((hash(sd+b+s+a)%40)/100));
+        g+=Q(x,y1-hh,y1,b+a,b+c,on?'pk on':'pk p'+(hash(b+s+sd+a)%4))}
+      g+=Q(x,y0,y0+2,b,b+1,'lip');
+      if(on){const[ax,ay]=P(x,(y0+y1)/2,b+.5).split(',').map(Number);hitC={x:ax,y:ay}}}
+    if(loc.kind==='counter'){const[ax,ay]=P(x,(top+bot)/2,HB+.5).split(',').map(Number);hitC=hitC||{x:ax,y:ay}}}
+  if(isA){const[sx,sy]=P(180,top-4,1.2).split(',').map(Number);
+    g+=`<rect x="${sx-46}" y="${sy-4}" width="92" height="30" rx="7" class="sign"/><text x="${sx}" y="${sy+17}" class="signt">${loc.frozen?'❄ ':''}Aisle ${loc.aisle}</text>`}
+  if(hitC)g+=`<circle cx="${hitC.x}" cy="${hitC.y}" r="9" class="ping"/><circle cx="${hitC.x}" cy="${hitC.y}" r="5" class="pin"/>`;
+  return`<svg viewBox="0 0 360 250" class="pov" role="img" aria-label="First-person view of the shelf">${g}</svg>`}
+const ICON={
+left:'<path d="M17 21v-7a4 4 0 0 0-4-4H6"/><path d="M10 6 6 10l4 4"/>',
+right:'<path d="M7 21v-7a4 4 0 0 1 4-4h7"/><path d="m14 6 4 4-4 4"/>',
+straight:'<path d="M12 21V4"/><path d="m7 9 5-5 5 5"/>',
+uturn:'<path d="M8 21V9a5 5 0 0 1 10 0v4"/><path d="m14 10 4 4 4-4" transform="translate(-4 0)"/>',
+here:'<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9"/>',
+check:'<path d="m5 12 5 5 9-10"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',
+list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
+eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+pin:'<path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+back:'<path d="m15 6-6 6 6 6"/>',skip:'<path d="m6 6 8 6-8 6zM18 6v12"/>',spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'};
+const ic=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+
+/* ---------- install prompt ---------- */
+const standalone=()=>!!window.matchMedia?.('(display-mode: standalone)')?.matches||navigator.standalone===true;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+let deferredPrompt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(S.view==='arrive')render()});
+function installCard(){
+  let hid=false;try{hid=localStorage.getItem('aisle.hideInstall')==='1'}catch(e){}
+  if(standalone()||hid)return'';
+  const how=ios?`Tap <b>Share</b> <span class="mu">(the square with an arrow)</span>, then <b>Add to Home Screen</b>.`:deferredPrompt?'One tap and it lives on your home screen.':'Use your browser menu → <b>Install app</b> or <b>Add to Home Screen</b>.';
+  return`<style>.inst{display:flex;gap:12px;align-items:center;background:var(--s1);border:1px solid var(--ln);border-radius:20px;padding:12px 14px;margin-bottom:8px}.inst .ap{width:44px;height:44px;border-radius:12px;background:#0b0c0b;display:grid;place-items:center;flex:none;font:700 20px "Inter Tight",Inter,system-ui,sans-serif;color:#f4f2ec;border:1px solid #2a2d29}.inst .ap i{color:#ff5d3b;font-style:normal}</style>
+<div class="inst fade"><div class="ap">a<i>.</i></div><div class="sm" style="flex:1">Put <b>aisle</b> on your home screen. ${how}</div>${deferredPrompt?`<button class="chip ac" data-act="install">Install</button>`:''}<button class="del" data-act="hideinst" aria-label="Dismiss" style="width:36px;height:36px;display:grid;place-items:center;color:var(--mu)">${ic('x',16)}</button></div>`}
+
+/* ---------- views ---------- */
+function vArrive(){
+  const o=S.origin,list=STORES.map(s=>({...s,d:km(o,s)})).sort((a,b)=>a.d-b.d),near=list[0],here=near.d<.15;
+  const pts=list.slice(0,10),mx=Math.max(...pts.map(p=>p.d))*1.08;
+  const X=s=>180+(s.lng-o.lng)*92.5*Math.cos(o.lat*Math.PI/180)/mx*150,Y=s=>160-(s.lat-o.lat)*111/mx*150;
+  const radar=`<svg viewBox="0 0 360 320" class="radar" role="img" aria-label="Nearby grocery stores">
+    ${[1,.66,.33].map(r=>`<circle cx="180" cy="160" r="${150*r}" class="ring"/>`).join('')}
+    <circle cx="180" cy="160" r="22" class="pulse"/><circle cx="180" cy="160" r="7" class="me"/>
+    ${pts.map((s,i)=>`<g class="sp${i===0?' n':''}" data-store="${s.id}"><circle cx="${X(s).toFixed(1)}" cy="${Y(s).toFixed(1)}" r="${i?5:8}"/><text x="${X(s).toFixed(1)}" y="${(Y(s)-12).toFixed(1)}">${esc(s.name.split(' ')[0])}</text></g>`).join('')}
+    <text x="180" y="${(160-150*.33-5).toFixed(0)}" class="rl">${mi(mx*.33)}</text></svg>`;
+  return`<style>
+.radar{width:100%;display:block;margin:-6px 0 4px}.ring{fill:none;stroke:var(--ln);stroke-dasharray:2 5}.pulse{fill:var(--ac);opacity:.18;transform-origin:180px 160px;animation:pl 2.4s ease-out infinite}
+@keyframes pl{from{transform:scale(.4);opacity:.5}to{transform:scale(2.4);opacity:0}}
+.radar .me{fill:var(--ac);stroke:var(--bg);stroke-width:3}.sp circle{fill:var(--ink);opacity:.75}.sp.n circle{fill:var(--sg);opacity:1}.sp text{font:600 12px Inter,system-ui,sans-serif;fill:var(--mu);text-anchor:middle}.sp.n text{fill:var(--ink)}.rl{font:11px Inter,system-ui,sans-serif;fill:var(--mu);text-anchor:middle}
+.hero h1{font-size:clamp(32px,9vw,44px)}.hero .card{margin-top:16px;display:grid;gap:14px}
+.st{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 2px;border-bottom:1px solid var(--ln);width:100%;text-align:left}
+.st b{font:600 16px "Inter Tight",Inter,system-ui,sans-serif}.st .r{margin-left:auto;text-align:right;white-space:nowrap}
+.dot{width:38px;height:38px;border-radius:12px;background:var(--s2);display:grid;place-items:center;flex:none;font:700 15px "Inter Tight",Inter,system-ui,sans-serif}
+</style>
+<div class="top"><div class="wm">a<span class="i">ı</span>sle</div><button class="chip xs" data-act="relocate">${ic('pin',14)} ${esc(S.locMsg)}</button></div>
+${installCard()}<div class="hero fade">
+${radar}
+<p class="mu sm" style="margin:0 0 4px">${here?'You’ve arrived':'Closest to you · '+mi(near.d)}</p>
+<h1>${here?'You’re at ':''}${esc(near.name)}<br><span class="mu">${esc(near.area)}</span></h1>
+<div class="card"><div class="sm mu">${esc(near.addr)}</div><button class="btn ac" data-act="pick" data-id="${near.id}">${here?'Yes, I’m here':'I’m here — start shopping'}</button></div>
+</div>
+<h3 style="margin:28px 0 6px;font-size:20px">Somewhere else?</h3>
+<div>${list.slice(1).map(s=>`<button class="st" data-act="pick" data-id="${s.id}"><span class="dot">${esc(s.name[0])}</span><span><b>${esc(s.name)}</b><br><span class="sm mu">${esc(s.area)} · ${esc(s.addr)}</span></span><span class="r sm mu">${mi(s.d)}</span></button>`).join('')}</div>
+<p class="xs mu" style="margin-top:18px">Real store locations around West LA. Aisle layouts inside each store are simulated for now. Tap the location pill to refresh your position.</p>`}
+
+function vList(){
+  const st=store(),groups={};
+  S.list.filter(i=>!i.done).forEach(i=>{const loc=locate(L,i),k=loc.kind==='aisle'?(loc.frozen?'Frozen':'Aisles'):loc.name;(groups[k]=groups[k]||[]).push({i,loc})});
+  const n=S.list.filter(i=>!i.done).length;
+  const tabs=[['type','Type'],['paste','Paste a note'],['cook','Cook something'],['surprise','Surprise me']];
+  let body='';
+  if(S.tab==='type')body=`<form id="addf" class="addf"><input id="addi" autocomplete="off" placeholder="Add an item — try “2 lemons”" aria-label="Add an item"><button class="sq ac" aria-label="Add">${ic('plus')}</button></form><div id="sugg" class="sugg"></div>`;
+  if(S.tab==='paste')body=`<textarea id="pastei" rows="6" placeholder="Paste from Notes, a text, anywhere.&#10;- milk&#10;- 2 avocados&#10;eggs, sourdough, coffee"></textarea><button class="btn gh" data-act="paste" style="margin-top:10px">Add to list</button>`;
+  if(S.tab==='cook')body=`<form id="cookf" class="addf"><input id="cooki" autocomplete="off" placeholder="What are you making? e.g. apple pie" aria-label="Dish to cook"><button class="sq ac" aria-label="Get ingredients">${ic('spark')}</button></form>
+    <div class="chips">${Object.keys(RECIPES).map(r=>`<button class="chip" data-act="cookq" data-q="${esc(r)}">${esc(cap(r))}</button>`).join('')}</div>`;
+  if(S.tab==='surprise')body=`<div class="modes">${MODES.map(([m,l],i)=>`<button class="mode" data-act="mode" data-i="${i}"><b>${esc(m)}</b><span class="xs mu">${l?esc(l.split(',').slice(0,4).join(', '))+'…':'Totally random cart'}</span></button>`).join('')}</div>`;
+  return`<style>
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:14px -16px 12px;padding:0 16px;scrollbar-width:none}.tabs button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;background:var(--s2);font-size:14px;font-weight:500}.tabs .on{background:var(--ink);color:var(--bg)}
+.addf{display:flex;gap:8px}.addf input,textarea{flex:1;min-height:54px;border-radius:16px;border:1px solid var(--ln);background:var(--s1);padding:0 16px;font-size:16px}textarea{width:100%;padding:14px 16px;resize:vertical}
+.sq{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;flex:none}.sq.ac{background:var(--ac);color:#fff}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.mode{background:var(--s1);border:1px solid var(--ln);border-radius:18px;padding:14px;text-align:left;display:grid;gap:4px;min-height:92px;align-content:start}.mode b{font:600 16px "Inter Tight",Inter,system-ui,sans-serif}
+.grp h4{margin:22px 0 6px;font:600 13px Inter,system-ui,sans-serif;color:var(--mu)}.row{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid var(--ln)}
+.row .nm{font-weight:500}.row .q{color:var(--mu);font-size:14px}.row .wh{margin-left:auto;font-size:13px;color:var(--mu);text-align:right;white-space:nowrap}.row .del{width:44px;height:44px;display:grid;place-items:center;color:var(--mu);margin-right:-10px}
+.empty{padding:34px 10px;text-align:center}
+</style>
+<div class="top"><button class="chip" data-act="stores">${ic('back',16)} ${esc(st.name)} <span class="mu">${esc(st.area)}</span></button>${n?`<button class="chip" data-act="clear">Clear</button>`:''}</div>
+<h1 style="font-size:36px">Your list</h1>
+<div class="tabs">${tabs.map(([k,t])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-k="${k}">${t}</button>`).join('')}</div>
+<div class="fade">${body}</div>
+<div class="grp">${n?Object.entries(groups).map(([k,arr])=>`<h4>${esc(k)}</h4>${arr.map(({i,loc})=>`<div class="row"><div><div class="nm">${esc(i.name)} ${i.qty?`<span class="q">· ${esc(i.qty)}</span>`:''}</div></div><div class="wh">${loc.kind==='aisle'?`Aisle ${loc.aisle}`:i.guess?'Ask service desk':''}</div><button class="del" data-act="del" data-id="${i.id}" aria-label="Remove ${esc(i.name)}">${ic('x',18)}</button></div>`).join('')}`).join(''):`<div class="empty mu">Nothing yet. Type, paste, pick a dish, or let us surprise you.</div>`}</div>
+<div class="dock"><div><button class="btn ac" data-act="go" ${n?'':'disabled'}>${n?`Plan my route · ${n} item${n>1?'s':''}`:'Add items to start'}</button></div></div>`}
+
+function vOverview(){
+  const T=S.trip,r=remaining(),secs=[];
+  T.stops.forEach(s=>{const k=s.loc.kind==='aisle'?`Aisle ${s.loc.aisle}`:s.loc.name;if(secs[secs.length-1]!==k)secs.push(k)});
+  return`<style>
+.map{width:100%;display:block}.fl{fill:var(--s1);stroke:var(--ln);stroke-width:.4}.sec{fill:var(--s2)}.sec.produce,.sec.pwall{fill:color-mix(in srgb,var(--sg) 22%,var(--s2))}.sec.dairy,.sec.eggs{fill:color-mix(in srgb,var(--ice) 16%,var(--s2))}.sec.on{fill:color-mix(in srgb,var(--ac) 30%,var(--s2))}
+.tbl{fill:color-mix(in srgb,var(--sg) 40%,var(--s1))}.lane{fill:var(--ln)}.gon{fill:var(--s2)}.gon.fz{fill:color-mix(in srgb,var(--ice) 35%,var(--s2))}
+.lb{font:600 2.6px Inter,system-ui,sans-serif;fill:var(--mu);text-anchor:middle;dominant-baseline:middle}.lb.s{font-size:2.2px}.an{font:700 2.4px Inter,system-ui,sans-serif;fill:var(--mu);text-anchor:middle}.an.on{fill:var(--ac)}
+.door{stroke:var(--ac);stroke-width:1}.rt{fill:none;stroke:var(--ac);stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}.rt.dn{stroke:var(--mu);opacity:.6}
+.rt.draw{stroke-dasharray:var(--l);stroke-dashoffset:var(--l);animation:dr 2.2s cubic-bezier(.6,0,.2,1) .2s forwards}@keyframes dr{to{stroke-dashoffset:0}}
+.stp circle{fill:var(--bg);stroke:var(--ac);stroke-width:.6}.stp text{font:700 1.9px Inter,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}.stp.dn circle{stroke:var(--mu);fill:var(--s2)}.stp.dn text{fill:var(--mu)}.stp.cur circle{fill:var(--ac)}.stp.cur text{fill:#fff}
+.halo{fill:var(--ice);opacity:.25;animation:pl2 1.8s ease-out infinite}@keyframes pl2{50%{opacity:.05}}.me{fill:var(--ice);stroke:var(--bg);stroke-width:.6}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.kp div{background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:12px}.kp b{display:block;font:700 26px/1 "Inter Tight",Inter,system-ui,sans-serif}
+.seq{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}.seq span{padding:5px 10px;border-radius:99px;background:var(--s2)}.seq i{color:var(--mu);font-style:normal}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-top:1px solid var(--ln);margin-top:16px;width:100%;text-align:left}.sw{width:50px;height:30px;border-radius:99px;background:var(--ln);position:relative;flex:none;transition:.2s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}.sw.on{background:var(--ac)}.sw.on::after{left:23px}
+</style>
+<div class="top"><button class="chip" data-act="tolist">${ic('back',16)} Edit list</button><span class="chip xs">${esc(store().name)} · ${esc(store().area)}</span></div>
+<h1 style="font-size:34px" class="fade">Your route is ready</h1>
+<p class="mu" style="margin:6px 0 12px">One pass, no backtracking. ${S.cold?'Frozen goods saved for last.':''}</p>
+<div class="card fade" style="padding:10px">${mapSVG({draw:true})}</div>
+<div class="kp"><div><b>${T.stops.length}</b><span class="xs mu">stops</span></div><div><b>${r.min}</b><span class="xs mu">min est.</span></div><div><b>${Math.round(r.ft)}</b><span class="xs mu">feet walked</span></div></div>
+<div class="seq">${secs.map((s,i)=>`${i?'<i>→</i>':''}<span>${esc(s)}</span>`).join('')}<i>→</i><span>Checkout</span></div>
+<button class="tg" data-act="cold"><span><b style="font-weight:600">Frozen last</b><br><span class="sm mu">Keeps ice cream cold till checkout</span></span><span class="sw${S.cold?' on':''}"></span></button>
+<div class="dock"><div><button class="btn ac" data-act="begin">Start shopping</button></div></div>`}
+
+function vNav(){
+  const T=S.trip,st=T.stops[T.i],nx=T.stops[T.i+1],loc=st.loc,r=remaining();
+  const SN={2:['Lower','Upper'],3:['Lower','Middle','Upper'],4:['Bottom','Lower middle','Upper middle','Top'],5:SHELFNAME};
+  const shelfTxt=loc.kind==='counter'?'Ask at the counter · Service counter':loc.kind==='tables'?(loc.shelf===2?'Back row · Raised display':'Front row · Table edge'):`Shelf ${loc.shelf} of ${loc.shelves} · ${SN[loc.shelves][loc.shelf-1]}`;
+  const depth=loc.kind==='aisle'?(loc.bay<=3?'near the front end':loc.bay<=7?'middle of the aisle':'toward the back end'):loc.kind==='counter'?'Service counter':`along the ${loc.kind==='tables'?'tables':'wall'}`;
+  const bars=loc.kind==='counter'?'':`<div class="elev" aria-hidden="true">${Array.from({length:loc.shelves},(_, k)=>loc.shelves-k).map(k=>`<i class="${k===loc.shelf?'on':''}"></i>`).join('')}</div>`;
+  const pic=S.mode==='pov'?pov(st):`<div class="mapwrap">${mapSVG({aisle:loc.aisle,hi:loc.sec,nums:false})}</div>`;
+  const batch=T.stops.slice(T.i).filter((s,k,a)=>k===0||Math.abs(s.loc.stand.x-a[0].loc.stand.x)<.5&&s.loc.kind===a[0].loc.kind&&s.loc.aisle===a[0].loc.aisle).length;
+  return`<style>
+.nav{display:grid;gap:10px}
+.ins{display:flex;gap:14px;align-items:center;background:var(--ink);color:var(--bg);border-radius:22px;padding:14px 16px}.ins .ic{width:52px;height:52px;border-radius:16px;background:var(--ac);color:#fff;display:grid;place-items:center;flex:none}
+.ins h2{font-size:22px}.ins p{margin:2px 0 0;font-size:14px;opacity:.7}
+.pic{position:relative;border-radius:22px;overflow:hidden;background:var(--s1);border:1px solid var(--ln)}
+.pov{display:block;width:100%;height:auto}.sky{fill:color-mix(in srgb,var(--s2) 60%,var(--bg))}.flr{fill:color-mix(in srgb,var(--s2) 80%,var(--ink) 4%)}.tile{fill:var(--ln)}.end{fill:var(--s2)}
+.sh0{fill:color-mix(in srgb,var(--s1) 70%,var(--ln))}.sh1{fill:color-mix(in srgb,var(--s1) 55%,var(--ln))}.lip{fill:color-mix(in srgb,var(--mu) 50%,var(--s1))}
+.pk{opacity:.55}.p0{fill:var(--sg)}.p1{fill:var(--ice)}.p2{fill:#d9a066}.p3{fill:var(--mu)}.pk.on{fill:#fff;opacity:.9}
+.hit{fill:var(--ac);filter:drop-shadow(0 0 6px var(--ac))}.pin{fill:#fff;stroke:var(--ac);stroke-width:3}.ping{fill:none;stroke:var(--ac);stroke-width:2;animation:pg 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pg{to{transform:scale(2.6);opacity:0}}
+.sign{fill:var(--ink)}.signt{font:700 14px "Inter Tight",Inter,system-ui,sans-serif;fill:var(--bg);text-anchor:middle}
+.side{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}.side span{padding:6px 11px;border-radius:99px;font:600 13px Inter,system-ui,sans-serif;background:color-mix(in srgb,var(--bg) 80%,transparent);color:var(--mu);backdrop-filter:blur(8px)}.side span.on{background:var(--ac);color:#fff}
+.mapwrap{padding:8px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}.item h2{font-size:30px}.item .q{color:var(--ac);font:600 16px "Inter Tight",Inter,system-ui,sans-serif}
+.locg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.locg div{background:var(--s2);border-radius:16px;padding:10px 12px}.locg b{display:block;font:600 17px "Inter Tight",Inter,system-ui,sans-serif}.locg span{font-size:13px;color:var(--mu)}
+.locg .big{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--ac) 14%,var(--s1))}
+.elev{display:grid;gap:3px;width:46px;padding:5px;border-radius:10px;background:var(--s2)}.elev i{height:9px;border-radius:3px;background:var(--ln)}.elev i.on{background:var(--ac)}
+.prog{height:4px;border-radius:9px;background:var(--s2);overflow:hidden}.prog i{display:block;height:100%;background:var(--ac);transition:width .5s}
+.ctl{display:flex;gap:8px}.ctl .chip{min-height:44px}
+.nx{font-size:14px;color:var(--mu)}
+</style>
+<div class="nav">
+<div class="top" style="margin:0"><button class="chip" data-act="exit">${ic('x',16)} End</button><span class="sm mu">${T.i+1} of ${T.stops.length} · ${r.min} min left</span>
+<div class="ctl"><button class="chip" data-act="mode" aria-label="Switch view">${ic(S.mode==='pov'?'map':'eye',18)}</button></div></div>
+<div class="prog"><i style="width:${(T.i/T.stops.length*100).toFixed(1)}%"></i></div>
+<div class="ins fade"><div class="ic">${ic(st.man,28)}</div><div><h2>${esc(st.title)}</h2><p>${st.ft?st.ft+' ft · ':''}on your ${st.side}</p></div></div>
+<div class="pic">${pic}${S.mode==='pov'&&loc.kind!=='counter'?`<div class="side"><span class="${st.side==='left'?'on':''}">← Left</span><span class="${st.side==='right'?'on':''}">Right →</span></div>`:''}</div>
+<div class="item fade"><div><div class="xs mu">${esc(loc.cat)}</div><h2>${esc(st.it.name)}</h2>${st.it.qty?`<div class="q">${esc(st.it.qty)}</div>`:''}</div>${bars}</div>
+<div class="locg">
+<div class="big"><span><b>${esc(loc.kind==='aisle'?`Aisle ${loc.aisle}${loc.frozen?' · Frozen':''}`:loc.name)}</b><span>${esc(depth)}</span></span><span class="chip ac">${st.side==='left'?'← Left side':'Right side →'}</span></div>
+<div><b>${esc(shelfTxt.split(' · ')[0])}</b><span>${esc(shelfTxt.split(' · ')[1])}</span></div>
+<div><b>${loc.kind==='aisle'?(loc.frozen?`Door ${loc.bay} of 10`:`Bay ${loc.bay} of 10`):`Section ${loc.bay} of ${loc.bays}`}</b><span>${loc.kind==='aisle'?'counting from the checkout end':'look for the pin'}</span></div>
+</div>
+${nx?`<div class="nx">Next: ${esc(nx.it.name)} · ${esc(nx.loc.kind==='aisle'?'Aisle '+nx.loc.aisle:nx.loc.name)}${batch>1?` · ${batch-1} more right here`:''}</div>`:`<div class="nx">Last one — then checkout</div>`}
+<div style="display:flex;gap:8px"><button class="chip" data-act="sheet" data-k="list">${ic('list',16)} List</button><button class="chip" data-act="sheet" data-k="add">${ic('plus',16)} Add item</button></div>
+</div>
+<div class="dock"><div><button class="btn gh" data-act="skip" style="width:34%">${ic('skip',18)} Skip</button><button class="btn ac" data-act="got">${ic('check',22)} Got it</button></div></div>`}
+
+function vDone(){
+  const T=S.trip,mins=Math.max(1,Math.round((Date.now()-T.t0)/60000)),got=T.stops.filter(s=>s.it.done).length;
+  return`<style>.done{min-height:70vh;display:grid;align-content:center;gap:18px;text-align:center}.done .big{width:92px;height:92px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;margin:0 auto;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}@keyframes pop{from{transform:scale(.3)}}</style>
+<div class="done fade"><div class="big">${ic('check',44)}</div><h1 style="font-size:40px">That’s everything.</h1>
+<p class="mu" style="margin:0">${got} item${got===1?'':'s'} in ${mins} min. Head to checkout${T.final.ft?` — about ${T.final.ft} ft`:''}.</p>
+${T.skipped.length?`<div class="card" style="text-align:left"><b>Skipped</b><p class="sm mu" style="margin:4px 0 0">${T.skipped.map(esc).join(', ')}</p></div>`:''}
+</div><div class="dock"><div><button class="btn gh" data-act="again">New trip</button><button class="btn ac" data-act="stores">Done</button></div></div>`}
+
+function vSheet(){
+  if(!sheet)return'';
+  let b='';
+  if(sheet.k==='list'){const T=S.trip;b=`<h2 style="font-size:26px;margin-bottom:8px">List</h2>${T.stops.map((s,k)=>`<div class="row" style="opacity:${k<T.i?.45:1}"><span class="dot" style="width:30px;height:30px;font-size:13px">${k<T.i?(s.it.skip?'–':'✓'):k+1}</span><div><div class="nm">${esc(s.it.name)}</div><div class="xs mu">${esc(s.loc.kind==='aisle'?'Aisle '+s.loc.aisle:s.loc.name)}</div></div>${k>=T.i?`<button class="del" data-act="del" data-id="${s.it.id}" aria-label="Remove">${ic('x',18)}</button>`:''}</div>`).join('')}`}
+  if(sheet.k==='add')b=`<h2 style="font-size:26px;margin-bottom:12px">Forgot something?</h2><form id="addf" class="addf"><input id="addi" autocomplete="off" placeholder="Add an item" aria-label="Add an item"><button class="sq ac" aria-label="Add">${ic('plus')}</button></form><div id="sugg" class="sugg"></div><p class="xs mu">We’ll re-route from where you’re standing.</p>`;
+  if(sheet.k==='recipe'){const R=sheet.r;
+    b=`<h2 style="font-size:26px">${esc(cap(R.dish))}</h2><p class="sm mu" style="margin:4px 0 10px">${R.ai?'Built by Claude. ':''}Untick anything you already have.</p>
+    ${[['e','Essential'],['r','Recommended'],['o','Optional']].map(([t,lbl])=>{const xs=R.items.map((x,k)=>({...x,k})).filter(x=>x.tier===t);return xs.length?`<h4 style="margin:16px 0 4px;font:600 13px Inter,system-ui,sans-serif;color:var(--mu)">${lbl}</h4>${xs.map(x=>`<label class="row"><input type="checkbox" id="rc${x.k}" ${x.on?'checked':''} data-k="${x.k}" class="rck"><div><div class="nm">${esc(cap(x.name))} ${x.qty?`<span class="q">· ${esc(x.qty)}</span>`:''}</div>${x.note?`<div class="xs mu">${esc(x.note)}</div>`:''}</div></label>`).join('')}`:''}).join('')}
+    <button class="btn ac" data-act="recipeadd" style="margin-top:16px">Add to list</button>`}
+  if(sheet.k==='loading')b=`<div style="padding:40px 0;text-align:center"><div class="spin"></div><p class="mu">${esc(sheet.t)}</p></div>`;
+  return`<style>.rck{width:22px;height:22px;accent-color:var(--ac);flex:none}.spin{width:36px;height:36px;border-radius:50%;border:3px solid var(--ln);border-top-color:var(--ac);margin:0 auto 12px;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}</style>
+<div class="sheet-bg" data-act="closesheet"></div><div class="sheet" role="dialog" aria-modal="true"><div><div class="grab"></div>${b}</div></div>`}
+
+/* ---------- render & events ---------- */
+function render(){
+  const v={arrive:vArrive,list:vList,overview:vOverview,nav:vNav,done:vDone}[S.view]||vArrive;
+  $('#app').innerHTML=v()+vSheet();
+  if(S.view==='nav'&&!sheet){}
+  bindForms()}
+function suggest(){
+  const i=$('#addi'),b=$('#sugg');if(!i||!b)return;const q=norm(i.value);
+  if(q.length<2){b.innerHTML='';return}
+  const m=Object.keys(INDEX).filter(n=>n.startsWith(q)||n.includes(' '+q)).slice(0,6);
+  b.innerHTML=m.map(n=>`<button class="chip" data-act="sug" data-n="${esc(n)}">${esc(cap(n))}</button>`).join('')}
+function bindForms(){
+  const f=$('#addf');if(f){f.onsubmit=e=>{e.preventDefault();const v=$('#addi').value;if(!v.trim())return;addItems(splitText(v));afterAdd()};$('#addi').oninput=suggest}
+  const c=$('#cookf');if(c)c.onsubmit=e=>{e.preventDefault();const v=$('#cooki').value.trim();if(v)cook(v)};
+  document.querySelectorAll('.rck').forEach(x=>x.onchange=()=>{sheet.r.items[+x.dataset.k].on=x.checked})}
+function afterAdd(){
+  if(S.view==='nav'){sheet=null;replan();render();toast('Added — route updated')}
+  else{render();setTimeout(()=>$('#addi')?.focus(),0)}}
+async function cook(q){
+  const key=Object.keys(RECIPES).find(k=>norm(q).includes(k)||k.includes(norm(q)));
+  sheet={k:'loading',t:`Building a list for ${q}…`};render();
+  let R=null;const s=await getSample();
+  if(s){try{
+    const res=await s.json(`You are a grocery planner. The shopper wants to make: "${q.slice(0,120)}". List every grocery item to buy for it. Return JSON only: {"dish":string,"items":[{"name":string,"qty":string,"tier":"e"|"r"|"o","note":string}]}. name: short generic grocery name as sold in a US supermarket (e.g. "granny smith apples", "unsalted butter"). qty: short, or "" if not needed. tier "e" = essential, the dish fails without it; "r" = recommended, clearly better with it; "o" = optional: garnish, extras, or pantry staples most people already own like salt, sugar, flour, oil, spices. note: under 8 words, or "". Max 18 items, essentials first.`,{modelTier:'quick'});
+    if(res?.items?.length)R={dish:res.dish||q,ai:true,items:res.items.slice(0,18).map(x=>({name:String(x.name||'').toLowerCase(),qty:String(x.qty||''),tier:['e','r','o'].includes(x.tier)?x.tier:'r',note:String(x.note||'')}))}}catch(e){}}
+  if(!R&&key)R={dish:key,items:RECIPES[key].map(([name,qty,tier,note])=>({name,qty,tier,note}))};
+  if(!R){sheet=null;render();toast('Try one of the dishes below — more recipes coming soon');return}
+  R.items.forEach(x=>x.on=x.tier!=='o');sheet={k:'recipe',r:R};render()}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act],[data-store]');if(!t)return;
+  if(t.dataset.store&&!t.dataset.act){pick(t.dataset.store);return}
+  const a=t.dataset.act;
+  if(a==='pick')pick(t.dataset.id);
+  if(a==='install'&&deferredPrompt){deferredPrompt.prompt();deferredPrompt=null}
+  if(a==='hideinst'){try{localStorage.setItem('aisle.hideInstall','1')}catch(e){}render()}
+  if(a==='relocate'){S.locMsg='Locating…';render();locate0()}
+  if(a==='stores'){S.view='arrive';S.trip=null;render();scrollTo(0,0)}
+  if(a==='tab'){S.tab=t.dataset.k;render()}
+  if(a==='del'){S.list=S.list.filter(x=>x.id!==t.dataset.id);save();if(S.trip&&S.view==='nav'){const T=S.trip;T.stops=T.stops.filter((s,k)=>k<T.i||s.it.id!==t.dataset.id);replan();if(T.i>=T.stops.length){sheet=null;S.view='done'}}render()}
+  if(a==='clear'){S.list=[];save();render()}
+  if(a==='sug'){addItems([{name:t.dataset.n,qty:''}]);afterAdd()}
+  if(a==='paste'){const v=$('#pastei').value;const n=addItems(splitText(v));render();toast(n?`Added ${n} item${n>1?'s':''}`:'Nothing to add')}
+  if(a==='cookq')cook(t.dataset.q);
+  if(a==='recipeadd'){const xs=sheet.r.items.filter(x=>x.on);addItems(xs);sheet=null;render();toast(`Added ${xs.length} items`)}
+  if(a==='mode'&&t.dataset.i!=null){const[m,l]=MODES[+t.dataset.i];let names=l?l.split(','):shuffle(Object.keys(INDEX),rng(Date.now()>>>0)).slice(0,10+Math.floor(Math.random()*6));
+    S.list=[];addItems(names.map(n=>({name:n,qty:''})));render();toast(`${m} loaded`)}
+  else if(a==='mode'){S.mode=S.mode==='pov'?'aerial':'pov';render()}
+  if(a==='go')startTrip();
+  if(a==='tolist'){S.view='list';S.trip=null;render()}
+  if(a==='cold'){S.cold=!S.cold;save();replan();render()}
+  if(a==='begin'){S.view='nav';render();scrollTo(0,0);animateYou(S.trip.stops[0]?.path)}
+  if(a==='got')advance(false);
+  if(a==='skip')advance(true);
+  if(a==='exit'){S.view='list';S.trip=null;S.list.forEach(x=>{delete x.skip});save();render()}
+  if(a==='again'){S.list=[];S.trip=null;S.view='list';save();render()}
+  if(a==='sheet'){sheet={k:t.dataset.k};render();if(sheet.k==='add')setTimeout(()=>$('#addi')?.focus(),50)}
+  if(a==='closesheet'){sheet=null;render()}});
+function pick(id){S.storeId=id;L=buildLayout(store());S.list=S.list.filter(x=>!x.done).map(x=>({...x,skip:false}));S.view='list';render();scrollTo(0,0)}
+
+/* ---------- geolocation (falls back to West LA) ---------- */
+function locate0(){
+  try{if(!navigator.geolocation)throw 0;
+    navigator.geolocation.getCurrentPosition(p=>{S.origin={lat:p.coords.latitude,lng:p.coords.longitude,src:'gps'};S.locMsg='Using your location';if(S.view==='arrive')render()},
+      e=>{S.locMsg=e&&e.code===1?'Location off · West LA':'Near West LA';if(S.view==='arrive')render()},{enableHighAccuracy:true,timeout:7000,maximumAge:60000})}catch(e){}}
+render();locate0();getSample();
+try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js')}catch(e){}
+}
+</script>
+</body>
+</html>
