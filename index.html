@@ -207,6 +207,8 @@ function locate(L,item){
     if(F.sec&&L.secs[F.sec]){const s2=L.secs[F.sec],[a,b]=s2.line,t=(fb-.5)/10,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
       return{kind:s2.kind,sec:F.sec,cat:c.label,stand:{x,y,aisle:null},shelfPt:{x:x+s2.wall[0]*3,y:y+s2.wall[1]*3},bay:1,bays:1,shelf:Math.min(s2.shelves,F.shelf||1),shelves:s2.shelves,name:s2.name,fixed:true}}}
   const R=item.real;
+  if(R&&R.sec&&L.secs[R.sec]){const s2=L.secs[R.sec],[a,b]=s2.line,t=R.bay?Math.min(.95,(R.bay%10)/10+.05):.5,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,shelves=Math.max(s2.shelves,R.shelf||0);
+    return{kind:s2.kind,sec:R.sec,cat:c.label,stand:{x,y,aisle:null},shelfPt:{x:x+s2.wall[0]*3,y:y+s2.wall[1]*3},bay:1,bays:1,shelf:s2.kind==='counter'?1:Math.min(shelves,Math.max(1,R.shelf||shelfFor(nm,s2.shelves,h))),shelves:s2.kind==='counter'?1:shelves,name:s2.name,real:true}}
   if(R&&R.aisle&&L.aisles[R.aisle-1]){
     const a=L.aisles[R.aisle-1],dx=R.side==='R'?1:-1,bays=Math.max(10,R.maxBay||10),bay=Math.min(bays,Math.max(1,R.bay||Math.ceil(bays/2)));
     const y=L.YB-1-((bay-.5)/bays)*(L.YB-L.YT-2),shelves=Math.max(5,R.shelf||0),shelf=Math.min(shelves,Math.max(1,R.shelf||shelfFor(nm,5,h)));
@@ -729,9 +731,11 @@ async function fetchReal(){
     const r=await fetch(`/api/kroger?op=items&loc=${encodeURIComponent(st.kroger)}&q=${encodeURIComponent(part.map(x=>x.name.slice(0,60).replace(/\|/g,' ')).join('|'))}`);
     if(!r.ok)break;const j=await r.json();
     for(const x of part){const v=j.items?.[x.name.slice(0,60).replace(/\|/g,' ').trim()];x.realFor=st.kroger;
-      const an=v&&parseInt(v.aisle,10);x.real=v&&an>0&&an<80?{aisle:an,side:String(v.side||'').toUpperCase(),shelf:parseInt(v.shelf,10)||0,bay:parseInt(v.bay,10)||0,desc:v.desc||'',product:v.product||''}:null;if(x.real)n++}}}catch(e){}
+      const an=v&&parseInt(v.aisle,10),dsc=String(v&&v.desc||''),isA=/aisle/i.test(dsc)||/^\s*\d+\s*$/.test(dsc);
+      const sec=!isA&&v?([[/fruit|veg|produce|salad|herb/i,'produce'],[/bakery|bread/i,'bakery'],[/deli|prepared|sushi/i,'deli'],[/cheese/i,'cheese'],[/meat|butcher/i,'meat'],[/seafood|fish/i,'seafood'],[/dairy|milk|yogurt/i,'dairy'],[/egg/i,'eggs'],[/wine|beer|liquor|spirit/i,'wine'],[/floral|flower/i,'floral']].find(([r])=>r.test(dsc))||[])[1]:null;
+      x.real=v&&((isA&&an>0&&an<80)||sec)?{aisle:isA?an:0,sec,side:String(v.side||'').toUpperCase(),shelf:parseInt(v.shelf,10)||0,bay:parseInt(v.bay,10)||0,desc:v.desc||'',product:v.product||''}:null;if(x.real)n++}}}catch(e){}
   const live=S.list.filter(x=>x.real&&x.realFor===st.kroger);
-  if(live.length){const maxA=Math.max(...live.map(x=>x.real.aisle)),maxBay=Math.max(10,...live.map(x=>x.real.bay||0));live.forEach(x=>x.real.maxBay=maxBay);L=buildLayout(st,maxA)}
+  if(live.length){const maxA=Math.max(0,...live.map(x=>x.real.aisle||0)),maxBay=Math.max(10,...live.map(x=>x.real.bay||0));live.forEach(x=>x.real.maxBay=maxBay);L=buildLayout(st,maxA)}
   sheet=null;return n}
 
 /* ---------- geolocation (falls back to West LA) ---------- */
