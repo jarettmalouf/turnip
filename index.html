@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0c0b">
+<meta name="theme-color" content="#fbf7f1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="aisle">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png">
@@ -15,8 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f4ee,#0b0c0b);--s1:light-dark(#fff,#151715);--s2:light-dark(#ece9e1,#1e211e);--ink:light-dark(#121411,#f4f2ec);--mu:light-dark(#686b63,#979a92);--ln:light-dark(#ddd9cf,#2a2d29);--ac:light-dark(#ea4a22,#ff5d3b);--ac2:light-dark(#fde3da,#3a1a12);--sg:light-dark(#557347,#b7cda6);--ice:light-dark(#2a87a8,#9cd2e6);--sh:light-dark(0 10px 30px #0000001a,0 10px 40px #0008)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#fbf7f1;--s1:#ffffff;--s2:#f2ece3;--ink:#1f2522;--mu:#737870;--ln:#e8e1d6;--ac:#ef5a3c;--ac2:#fde7df;--sg:#6e9a5f;--ice:#5ba8c8;--sh:0 10px 28px #5a3a1a14}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -36,10 +35,10 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:99px;background:var(--s2);font-size:14px;font-weight:500}
 .chip.ac{background:var(--ac);color:#fff}
 .mu{color:var(--mu)}.sm{font-size:14px}.xs{font-size:13px}
-.card{background:var(--s1);border-radius:22px;padding:16px;border:1px solid var(--ln)}
+.card{background:var(--s1);border-radius:22px;padding:16px;border:1px solid var(--ln);box-shadow:var(--sh)}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:18px;background:var(--ink);color:var(--bg);font:600 17px "Inter Tight",Inter,system-ui,sans-serif,sans-serif;width:100%;transition:transform .15s}
 .btn:active{transform:scale(.98)}
-.btn.ac{background:var(--ac);color:#fff}.btn.gh{background:var(--s2);color:var(--ink)}
+.btn.ac{background:var(--ac);color:#fff}.btn.gh{background:var(--s1);color:var(--ink);border:1px solid var(--ln)}
 .btn[disabled]{opacity:.4}
 .dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%);z-index:5}
 .dock>div{max-width:488px;margin:0 auto;display:flex;gap:10px}
@@ -155,8 +154,8 @@ const splitText=txt=>txt.split(/\n|,(?![^(]*\))|;/).map(parseLine).filter(Boolea
 
 /* ---------- store layout ---------- */
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function buildLayout(store){
-  const f=FMT[store.fmt],W=f.w,H=72,N=f.aisles,ND=N-f.frozen,A0=28,A1=W-16,sp=(A1-A0)/N,YT=14,YB=56;
+function buildLayout(store,nA){
+  const f0=FMT[store.fmt],N=Math.max(f0.aisles,nA||0),f={...f0,aisles:N,w:Math.round(44+(f0.w-44)/f0.aisles*N)},W=f.w,H=72,ND=N-f.frozen,A0=28,A1=W-16,sp=(A1-A0)/N,YT=14,YB=56;
   const M=x=>f.mirror?W-x:x, MR=(x,w)=>f.mirror?W-x-w:x;
   const L={W,H,N,store,f,sp,YT,YB,CB:11,CF:59,aisles:[],secs:{},cats:{},block:[Math.min(M(A0),M(A1)),Math.max(M(A0),M(A1))]};
   for(let k=0;k<N;k++)L.aisles.push({n:k+1,x:M(A0+(k+.5)*sp),frozen:k>=ND,cats:[]});
@@ -201,6 +200,12 @@ function shelfFor(name,shelves,h){
 function locate(L,item){
   const key=item.cat||'service',c=CATS[key]||CATS.service,h=hash(item.name.toLowerCase());
   const nm=norm(item.name);
+  const R=item.real;
+  if(R&&R.aisle&&L.aisles[R.aisle-1]){
+    const a=L.aisles[R.aisle-1],dx=R.side==='R'?1:-1,bays=Math.max(10,R.maxBay||10),bay=Math.min(bays,Math.max(1,R.bay||Math.ceil(bays/2)));
+    const y=L.YB-1-((bay-.5)/bays)*(L.YB-L.YT-2),shelves=Math.max(5,R.shelf||0),shelf=Math.min(shelves,Math.max(1,R.shelf||shelfFor(nm,5,h)));
+    const fz=/frozen|freezer/i.test(R.desc||'')||c.zone==='fz';
+    return{kind:'aisle',aisle:a.n,frozen:fz,cat:c.label,stand:{x:a.x,y,aisle:a.n},shelfPt:{x:a.x+dx*2.4,y},bay,bays,shelf,shelves,name:'Aisle '+a.n,real:true}}
   if(c.zone==='dry'||c.zone==='fz'){
     const p=L.cats[key],span=Math.max(1,p.b1-p.b0),bay=p.b0+1+h%span;
     const y=L.YB-1-((bay-.5)/10)*(L.YB-L.YT-2);
@@ -322,7 +327,8 @@ const MODES=[
 ['Pure chaos',null]];
 
 /* ---------- trip ---------- */
-function startTrip(){
+function startTrip(skipFetch){
+  if(store()?.kroger&&!skipFetch){fetchReal().then(n=>{if(n)toast(`Live shelf data for ${n} item${n>1?'s':''}`);startTrip(true)});return}
   S.trip={stops:[],i:0,pos:L.entry,h:{x:0,y:-1},t0:Date.now(),skipped:[]};
   replan();S.view='overview';render()}
 function replan(){
@@ -384,8 +390,8 @@ function animateYou(path){
     for(let i=1;i<path.length;i++){const sl=Math.abs(path[i].x-path[i-1].x)+Math.abs(path[i].y-path[i-1].y);if(r<=sl){const k=sl?r/sl:0;p={x:path[i-1].x+(path[i].x-path[i-1].x)*k,y:path[i-1].y+(path[i].y-path[i-1].y)*k};break}r-=sl;p=path[i]}
     el.setAttribute('transform',`translate(${p.x} ${p.y})`);if(t<1)requestAnimationFrame(step)};
   el.setAttribute('transform',`translate(${path[0].x} ${path[0].y})`);requestAnimationFrame(step)}
-function pov(st){
-  const vx=180,vy=96,top=14,bot=236,D=9,HB=2;
+function pov(st,HB=2){
+  const vx=180,vy=96,top=14,bot=236,D=9;
   const P=(x,y,d)=>{const s=1/(1+d*.34);return(vx+(x-vx)*s).toFixed(1)+','+(vy+(y-vy)*s).toFixed(1)};
   const Q=(x,y0,y1,d0,d1,cls,extra='')=>`<polygon points="${P(x,y0,d0)} ${P(x,y0,d1)} ${P(x,y1,d1)} ${P(x,y1,d0)}" class="${cls}" ${extra}/>`;
   const loc=st.loc,n=loc.shelves,hit=loc.shelf,isA=loc.kind==='aisle';
@@ -405,7 +411,12 @@ function pov(st){
     if(loc.kind==='counter'){const[ax,ay]=P(x,(top+bot)/2,HB+.5).split(',').map(Number);hitC=hitC||{x:ax,y:ay}}}
   if(isA){const[sx,sy]=P(180,top-4,1.2).split(',').map(Number);
     g+=`<rect x="${sx-46}" y="${sy-4}" width="92" height="30" rx="7" class="sign"/><text x="${sx}" y="${sy+17}" class="signt">${loc.frozen?'❄ ':''}Aisle ${loc.aisle}</text>`}
-  if(hitC)g+=`<circle cx="${hitC.x}" cy="${hitC.y}" r="9" class="ping"/><circle cx="${hitC.x}" cy="${hitC.y}" r="5" class="pin"/>`;
+  if(hitC){
+    const sx=180,sy=250,cx=180,cy=Math.max(hitC.y+30,150),dx=hitC.x-cx,dy=hitC.y-cy,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l;
+    const tx=hitC.x-ux*16,ty=hitC.y-uy*16,bx=tx-ux*26,by=ty-uy*26,px=-uy*17,py=ux*17;
+    const path=`M${sx} ${sy} Q${cx} ${cy} ${bx.toFixed(1)} ${by.toFixed(1)}`,head=`${tx.toFixed(1)},${ty.toFixed(1)} ${(bx+px).toFixed(1)},${(by+py).toFixed(1)} ${(bx-px).toFixed(1)},${(by-py).toFixed(1)}`;
+    g+=`<path d="${path}" class="arw-o"/><polygon points="${head}" class="arwh-o"/><path d="${path}" class="arw"/><polygon points="${head}" class="arwh"/>`;
+    g+=`<circle cx="${hitC.x}" cy="${hitC.y}" r="9" class="ping"/><circle cx="${hitC.x}" cy="${hitC.y}" r="6" class="pin"/>`}
   return`<svg viewBox="0 0 360 250" class="pov" role="img" aria-label="First-person view of the shelf">${g}</svg>`}
 const ICON={
 left:'<path d="M17 21v-7a4 4 0 0 0-4-4H6"/><path d="M10 6 6 10l4 4"/>',
@@ -458,7 +469,7 @@ function vOb(){
 .wm.big{font-size:30px;margin-bottom:8px}.obb{margin-top:auto;padding-top:16px;display:grid;gap:10px}
 .obart{width:100%;max-width:440px;margin:6px auto 0;display:block}.o1{fill:var(--s1);stroke:var(--ln)}.o2{fill:var(--s2)}.o3{fill:color-mix(in srgb,var(--sg) 30%,var(--s2))}.o4{fill:color-mix(in srgb,var(--ice) 25%,var(--s2))}
 .orl{fill:none;stroke:var(--ac);stroke-width:4;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:obd 3s cubic-bezier(.6,0,.3,1) .3s forwards}@keyframes obd{to{stroke-dashoffset:0}}.odot{fill:var(--ac)}.ome{fill:var(--ice);stroke:var(--bg);stroke-width:3}
-.appic{display:grid;justify-items:center;gap:6px;margin:10px 0}.appic .ic{width:84px;height:84px;border-radius:20px;background:#0b0c0b;border:1px solid #2a2d29;display:grid;place-items:center;font:700 52px/1 "Inter Tight",Inter,system-ui,sans-serif;color:#f4f2ec;position:relative;box-shadow:var(--sh)}.appic .ic i{position:absolute;width:12px;height:12px;border-radius:50%;background:#ff5d3b;right:20px;top:20px}.appic span{font-size:13px;color:var(--mu)}
+.appic{display:grid;justify-items:center;gap:6px;margin:10px 0}.appic .ic{width:84px;height:84px;border-radius:20px;background:var(--ac);border:0;display:grid;place-items:center;font:700 52px/1 "Inter Tight",Inter,system-ui,sans-serif;color:#fff;position:relative;box-shadow:var(--sh)}.appic .ic i{position:absolute;width:12px;height:12px;border-radius:50%;background:#fff;right:20px;top:20px}.appic span{font-size:13px;color:var(--mu)}
 .howto{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;gap:10px}.howto li{counter-increment:s;display:flex;gap:12px;align-items:center;background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:12px 14px}.howto li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;font:700 14px Inter,system-ui,sans-serif;flex:none}
 </style><div class="ob fade">${h}</div>`}
 
@@ -479,6 +490,7 @@ function vArrive(){
 .hero h1{font-size:clamp(32px,9vw,44px)}.hero .card{margin-top:16px;display:grid;gap:14px}
 .st{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 2px;border-bottom:1px solid var(--ln);width:100%;text-align:left}
 .st b{font:600 16px "Inter Tight",Inter,system-ui,sans-serif}.st .r{margin-left:auto;text-align:right;white-space:nowrap}
+.live{font-size:12px;font-weight:600;color:var(--sg)}
 .dot{width:38px;height:38px;border-radius:12px;background:var(--s2);display:grid;place-items:center;flex:none;font:700 15px "Inter Tight",Inter,system-ui,sans-serif}
 </style>
 <div class="top"><div class="wm">a<span class="i">ı</span>sle</div><button class="chip xs" data-act="relocate">${ic('pin',14)} ${esc(S.locMsg)}</button></div>
@@ -489,7 +501,7 @@ ${radar}
 <div class="card"><div class="sm mu">${esc(near.addr)}</div><button class="btn ac" data-act="pick" data-id="${near.id}">${here?'Yes, I’m here':'I’m here — start shopping'}</button></div>
 </div>
 <h3 style="margin:28px 0 6px;font-size:20px">Somewhere else?</h3>
-<div>${list.slice(1).map(s=>`<button class="st" data-act="pick" data-id="${s.id}"><span class="dot">${esc(s.name[0])}</span><span><b>${esc(s.name)}</b><br><span class="sm mu">${esc(s.area)} · ${esc(s.addr)}</span></span><span class="r sm mu">${mi(s.d)}</span></button>`).join('')}</div>
+<div>${list.slice(1).map(s=>`<button class="st" data-act="pick" data-id="${s.id}"><span class="dot">${esc(s.name[0])}</span><span><b>${esc(s.name)}</b><br><span class="sm mu">${esc(s.area)} · ${esc(s.addr)}</span></span><span class="r sm mu">${mi(s.d)}${s.kroger?'<br><span class="live">Live aisles</span>':''}</span></button>`).join('')}</div>
 <p class="xs mu" style="margin-top:18px">Real store locations around West LA. Aisle layouts inside each store are simulated for now. Tap the location pill to refresh your position.</p>`}
 
 function vList(){
@@ -546,25 +558,28 @@ function vOverview(){
 
 function vNav(){
   const T=S.trip,st=T.stops[T.i],nx=T.stops[T.i+1],loc=st.loc,r=remaining();
-  const SN={2:['Lower','Upper'],3:['Lower','Middle','Upper'],4:['Bottom','Lower middle','Upper middle','Top'],5:SHELFNAME};
-  const shelfTxt=loc.kind==='counter'?'Ask at the counter · Service counter':loc.kind==='tables'?(loc.shelf===2?'Back row · Raised display':'Front row · Table edge'):`Shelf ${loc.shelf} of ${loc.shelves} · ${SN[loc.shelves][loc.shelf-1]}`;
-  const depth=loc.kind==='aisle'?(loc.bay<=3?'near the front end':loc.bay<=7?'middle of the aisle':'toward the back end'):loc.kind==='counter'?'Service counter':`along the ${loc.kind==='tables'?'tables':'wall'}`;
-  const bars=loc.kind==='counter'?'':`<div class="elev" aria-hidden="true">${Array.from({length:loc.shelves},(_, k)=>loc.shelves-k).map(k=>`<i class="${k===loc.shelf?'on':''}"></i>`).join('')}</div>`;
-  const pic=S.mode==='pov'?pov(st):`<div class="mapwrap">${mapSVG({aisle:loc.aisle,hi:loc.sec,nums:false})}</div>`;
+  const SN={2:['Lower shelf','Upper shelf'],3:['Bottom shelf','Middle shelf','Top shelf'],4:['Bottom shelf','Second from the bottom','Second from the top','Top shelf'],5:['Bottom shelf','Second from the bottom','Middle shelf','Second from the top','Top shelf']};
+  const shelfTxt=loc.kind==='counter'?'Ask at the counter':loc.kind==='tables'?(loc.shelf===2?'Back of the table':'Front of the table'):(SN[loc.shelves]||[])[loc.shelf-1]||(loc.shelf===1?'Bottom shelf':loc.shelf===loc.shelves?'Top shelf':`Shelf ${loc.shelf} from the bottom`);
+  const frac=(loc.bay-.5)/loc.bays,depth=loc.kind==='aisle'?(frac<.34?'Near the front':frac<.67?'Middle of the aisle':'Near the back'):'';
+  const rel=loc.kind==='aisle'?(st.h.y<0?frac:1-frac):.3,HB=1+Math.round(rel*5);
+  const where=loc.kind==='aisle'?`Aisle ${loc.aisle}`:loc.name;
+  const verb=/^(Keep going|A few steps)/.test(st.title)?'Keep going':{left:'Turn left',right:'Turn right',straight:'Go straight',uturn:'Turn around',here:'Right here'}[st.man];
+  const pic=S.mode==='pov'?pov(st,HB):`<div class="mapwrap">${mapSVG({aisle:loc.aisle,hi:loc.sec,nums:false})}</div>`;
   const batch=T.stops.slice(T.i).filter((s,k,a)=>k===0||Math.abs(s.loc.stand.x-a[0].loc.stand.x)<.5&&s.loc.kind===a[0].loc.kind&&s.loc.aisle===a[0].loc.aisle).length;
   return`<style>
 .nav{display:grid;gap:10px}
-.ins{display:flex;gap:14px;align-items:center;background:var(--ink);color:var(--bg);border-radius:22px;padding:14px 16px}.ins .ic{width:52px;height:52px;border-radius:16px;background:var(--ac);color:#fff;display:grid;place-items:center;flex:none}
-.ins h2{font-size:22px}.ins p{margin:2px 0 0;font-size:14px;opacity:.7}
+.ins{display:flex;gap:14px;align-items:center;background:var(--s1);color:var(--ink);border:1px solid var(--ln);box-shadow:var(--sh);border-radius:22px;padding:14px 16px}.ins .ic{width:52px;height:52px;border-radius:16px;background:var(--ac);color:#fff;display:grid;place-items:center;flex:none}
+.ins h2{font-size:28px}.ins .fz{font-size:14px;padding:3px 8px;border-radius:99px;background:var(--ice);color:#0b0c0b;vertical-align:5px}.ins p{margin:2px 0 0;font-size:15px;color:var(--mu)}
 .pic{position:relative;border-radius:22px;overflow:hidden;background:var(--s1);border:1px solid var(--ln)}
-.pov{display:block;width:100%;height:auto}.sky{fill:color-mix(in srgb,var(--s2) 60%,var(--bg))}.flr{fill:color-mix(in srgb,var(--s2) 80%,var(--ink) 4%)}.tile{fill:var(--ln)}.end{fill:var(--s2)}
-.sh0{fill:color-mix(in srgb,var(--s1) 70%,var(--ln))}.sh1{fill:color-mix(in srgb,var(--s1) 55%,var(--ln))}.lip{fill:color-mix(in srgb,var(--mu) 50%,var(--s1))}
-.pk{opacity:.55}.p0{fill:var(--sg)}.p1{fill:var(--ice)}.p2{fill:#d9a066}.p3{fill:var(--mu)}.pk.on{fill:#fff;opacity:.9}
+.pov{display:block;width:100%;height:auto}.sky{fill:#f7f2ea}.flr{fill:#ebe4d8}.tile{fill:var(--ln)}.end{fill:var(--s2)}
+.sh0{fill:#fffdf9}.sh1{fill:#f6f1e9}.lip{fill:#d9d0c2}
+.pk{opacity:.7}.p0{fill:var(--sg)}.p1{fill:var(--ice)}.p2{fill:#d9a066}.p3{fill:var(--mu)}.pk.on{fill:#fff;opacity:.9}
 .hit{fill:var(--ac);filter:drop-shadow(0 0 6px var(--ac))}.pin{fill:#fff;stroke:var(--ac);stroke-width:3}.ping{fill:none;stroke:var(--ac);stroke-width:2;animation:pg 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pg{to{transform:scale(2.6);opacity:0}}
 .sign{fill:var(--ink)}.signt{font:700 14px "Inter Tight",Inter,system-ui,sans-serif;fill:var(--bg);text-anchor:middle}
 .side{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}.side span{padding:6px 11px;border-radius:99px;font:600 13px Inter,system-ui,sans-serif;background:color-mix(in srgb,var(--bg) 80%,transparent);color:var(--mu);backdrop-filter:blur(8px)}.side span.on{background:var(--ac);color:#fff}
 .mapwrap{padding:8px}
-.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}.item h2{font-size:30px}.item .q{color:var(--ac);font:600 16px "Inter Tight",Inter,system-ui,sans-serif}
+.item{display:grid;gap:8px}.item h2{font-size:30px}.tags{display:flex;flex-wrap:wrap;gap:8px}.tags span{padding:8px 14px;border-radius:99px;background:var(--s2);font:600 16px "Inter Tight",Inter,system-ui,sans-serif}
+.arw{fill:none;stroke:var(--ac);stroke-width:12;stroke-linecap:round}.arw-o{fill:none;stroke:var(--bg);stroke-width:20;stroke-linecap:round;opacity:.85}.arwh{fill:var(--ac)}.arwh-o{fill:var(--bg);stroke:var(--bg);stroke-width:8;stroke-linejoin:round;opacity:.85}.item .q{color:var(--ac);font:600 16px "Inter Tight",Inter,system-ui,sans-serif}
 .locg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.locg div{background:var(--s2);border-radius:16px;padding:10px 12px}.locg b{display:block;font:600 17px "Inter Tight",Inter,system-ui,sans-serif}.locg span{font-size:13px;color:var(--mu)}
 .locg .big{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--ac) 14%,var(--s1))}
 .elev{display:grid;gap:3px;width:46px;padding:5px;border-radius:10px;background:var(--s2)}.elev i{height:9px;border-radius:3px;background:var(--ln)}.elev i.on{background:var(--ac)}
@@ -576,14 +591,10 @@ function vNav(){
 <div class="top" style="margin:0"><button class="chip" data-act="exit">${ic('x',16)} End</button><span class="sm mu">${T.i+1} of ${T.stops.length} · ${r.min} min left</span>
 <div class="ctl"><button class="chip" data-act="mode" aria-label="Switch view">${ic(S.mode==='pov'?'map':'eye',18)}</button></div></div>
 <div class="prog"><i style="width:${(T.i/T.stops.length*100).toFixed(1)}%"></i></div>
-<div class="ins fade"><div class="ic">${ic(st.man,28)}</div><div><h2>${esc(st.title)}</h2><p>${st.ft?st.ft+' ft · ':''}on your ${st.side}</p></div></div>
-<div class="pic">${pic}${S.mode==='pov'&&loc.kind!=='counter'?`<div class="side"><span class="${st.side==='left'?'on':''}">← Left</span><span class="${st.side==='right'?'on':''}">Right →</span></div>`:''}</div>
-<div class="item fade"><div><div class="xs mu">${esc(loc.cat)}</div><h2>${esc(st.it.name)}</h2>${st.it.qty?`<div class="q">${esc(st.it.qty)}</div>`:''}</div>${bars}</div>
-<div class="locg">
-<div class="big"><span><b>${esc(loc.kind==='aisle'?`Aisle ${loc.aisle}${loc.frozen?' · Frozen':''}`:loc.name)}</b><span>${esc(depth)}</span></span><span class="chip ac">${st.side==='left'?'← Left side':'Right side →'}</span></div>
-<div><b>${esc(shelfTxt.split(' · ')[0])}</b><span>${esc(shelfTxt.split(' · ')[1])}</span></div>
-<div><b>${loc.kind==='aisle'?(loc.frozen?`Door ${loc.bay} of 10`:`Bay ${loc.bay} of 10`):`Section ${loc.bay} of ${loc.bays}`}</b><span>${loc.kind==='aisle'?'counting from the checkout end':'look for the pin'}</span></div>
-</div>
+<div class="ins fade"><div class="ic">${ic(st.man,28)}</div><div><h2>${esc(where)}${loc.frozen?' <span class="fz">Frozen</span>':''}</h2><p>${esc(verb)}${st.ft?' · '+st.ft+' ft':''}</p></div></div>
+<div class="pic">${pic}</div>
+<div class="item fade"><h2>${esc(st.it.name)}${st.it.qty?` <span class="q">${esc(st.it.qty)}</span>`:''}</h2>
+<div class="tags"><span>${esc(shelfTxt)}</span>${depth?`<span>${esc(depth)}</span>`:''}</div>${loc.real?`<div class="xs" style="color:var(--sg);font-weight:600">✓ Live shelf data from ${esc(store().name)}</div>`:''}</div>
 ${nx?`<div class="nx">Next: ${esc(nx.it.name)} · ${esc(nx.loc.kind==='aisle'?'Aisle '+nx.loc.aisle:nx.loc.name)}${batch>1?` · ${batch-1} more right here`:''}</div>`:`<div class="nx">Last one — then checkout</div>`}
 <div style="display:flex;gap:8px"><button class="chip" data-act="sheet" data-k="list">${ic('list',16)} List</button><button class="chip" data-act="sheet" data-k="add">${ic('plus',16)} Add item</button></div>
 </div>
@@ -660,7 +671,7 @@ document.addEventListener('click',e=>{
   if(a==='mode'&&t.dataset.i!=null){const[m,l]=MODES[+t.dataset.i];let names=l?l.split(','):shuffle(Object.keys(INDEX),rng(Date.now()>>>0)).slice(0,10+Math.floor(Math.random()*6));
     S.list=[];addItems(names.map(n=>({name:n,qty:''})));render();toast(`${m} loaded`)}
   else if(a==='mode'){S.mode=S.mode==='pov'?'aerial':'pov';render()}
-  if(a==='go')startTrip();
+  if(a==='go')startTrip(false);
   if(a==='tolist'){S.view='list';S.trip=null;render()}
   if(a==='cold'){S.cold=!S.cold;save();replan();render()}
   if(a==='begin'){S.view='nav';render();scrollTo(0,0);animateYou(S.trip.stops[0]?.path)}
@@ -672,12 +683,37 @@ document.addEventListener('click',e=>{
   if(a==='closesheet'){sheet=null;render()}});
 function pick(id){S.storeId=id;L=buildLayout(store());S.list=S.list.filter(x=>!x.done).map(x=>({...x,skip:false}));S.view='list';render();scrollTo(0,0)}
 
+/* ---------- live Kroger (Ralphs) data ---------- */
+let KSYNC=0;
+async function syncKroger(){
+  const o=S.origin,k=o.lat.toFixed(2)+','+o.lng.toFixed(2);if(KSYNC===k)return;KSYNC=k;
+  try{const r=await fetch(`/api/kroger?op=locations&lat=${o.lat}&lng=${o.lng}&r=25`);if(!r.ok)return;const j=await r.json();
+    const ks=(j.stores||[]).filter(x=>x.lat&&x.lng).map(x=>{const chain=/food/i.test(x.chain||'')?'Food 4 Less':'Ralphs';const area=String(x.name||'').replace(/^.*?-\s*/,'')||x.city||'';
+      return{id:'k'+x.id,kroger:String(x.id),name:chain,area:cap(area.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())),addr:x.addr||'',lat:+x.lat,lng:+x.lng,fmt:'ralphs'}});
+    if(!ks.length)return;
+    for(let i=STORES.length-1;i>=0;i--)if(STORES[i].name==='Ralphs'&&!STORES[i].kroger)STORES.splice(i,1);
+    for(const x of ks)if(!STORES.some(s=>s.id===x.id))STORES.push(x);
+    if(S.view==='arrive'&&!OB)render()}catch(e){}}
+async function fetchReal(){
+  const st=store();if(!st?.kroger)return 0;
+  const need=S.list.filter(x=>!x.done&&!x.skip&&x.realFor!==st.kroger);if(!need.length)return 0;
+  sheet={k:'loading',t:`Getting live shelf locations from ${st.name}…`};render();
+  let n=0;
+  try{for(let i=0;i<need.length;i+=20){const part=need.slice(i,i+20);
+    const r=await fetch(`/api/kroger?op=items&loc=${encodeURIComponent(st.kroger)}&q=${encodeURIComponent(part.map(x=>x.name.slice(0,60).replace(/\|/g,' ')).join('|'))}`);
+    if(!r.ok)break;const j=await r.json();
+    for(const x of part){const v=j.items?.[x.name.slice(0,60).replace(/\|/g,' ').trim()];x.realFor=st.kroger;
+      const an=v&&parseInt(v.aisle,10);x.real=v&&an>0&&an<80?{aisle:an,side:String(v.side||'').toUpperCase(),shelf:parseInt(v.shelf,10)||0,bay:parseInt(v.bay,10)||0,desc:v.desc||'',product:v.product||''}:null;if(x.real)n++}}}catch(e){}
+  const live=S.list.filter(x=>x.real&&x.realFor===st.kroger);
+  if(live.length){const maxA=Math.max(...live.map(x=>x.real.aisle)),maxBay=Math.max(10,...live.map(x=>x.real.bay||0));live.forEach(x=>x.real.maxBay=maxBay);L=buildLayout(st,maxA)}
+  sheet=null;return n}
+
 /* ---------- geolocation (falls back to West LA) ---------- */
 function locate0(){
   try{if(!navigator.geolocation)throw 0;
-    navigator.geolocation.getCurrentPosition(p=>{S.origin={lat:p.coords.latitude,lng:p.coords.longitude,src:'gps'};S.locMsg='Using your location';if(S.view==='arrive')render()},
+    navigator.geolocation.getCurrentPosition(p=>{S.origin={lat:p.coords.latitude,lng:p.coords.longitude,src:'gps'};S.locMsg='Using your location';syncKroger();if(S.view==='arrive')render()},
       e=>{S.locMsg=e&&e.code===1?'Location off · West LA':'Near West LA';if(S.view==='arrive')render()},{enableHighAccuracy:true,timeout:7000,maximumAge:60000})}catch(e){}}
-render();locate0();getSample();
+render();locate0();getSample();syncKroger();
 try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js')}catch(e){}
 }
 </script>
