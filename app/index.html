@@ -574,7 +574,7 @@ function vOverview(){
 </style>
 <div class="top"><button class="chip" data-act="tolist">${ic('back',16)} Edit list</button><span class="chip xs">${esc(store().name)} · ${esc(store().area)}</span></div>
 <h1 style="font-size:34px" class="fade">Here’s your lap</h1>
-<p class="mu" style="margin:6px 0 12px">One loop, no doubling back. ${S.cold?'Frozen stuff comes last.':''}</p>
+<p class="mu" style="margin:6px 0 12px">${S.cold?'One loop straight through the store, with frozen food at the end.':'One loop straight through the store.'}</p>
 <div class="card fade" style="padding:10px">${mapSVG({draw:true})}</div>
 <div class="kp"><div><b>${T.stops.length}</b><span class="xs mu">stops</span></div><div><b>${r.min}</b><span class="xs mu">min est.</span></div><div><b>${Math.round(r.ft)}</b><span class="xs mu">feet to walk</span></div></div>
 <div class="seq">${secs.map((s,i)=>`${i?'<i>→</i>':''}<span>${esc(s)}</span>`).join('')}<i>→</i><span>Checkout</span></div>
