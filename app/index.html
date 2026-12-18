@@ -614,7 +614,7 @@ function vList(){
   let body='';
   if(S.tab==='type')body=`<form id="addf" class="addf"><input id="addi" autocomplete="off" placeholder="Add something, like “2 lemons”" aria-label="Add an item"><button class="sq ac" aria-label="Add">${ic('plus')}</button></form><div id="sugg" class="sugg"></div>`;
   if(S.tab==='paste')body=`<textarea id="pastei" rows="6" placeholder="Paste from Notes, a text, anywhere.&#10;- milk&#10;- 2 avocados&#10;eggs, sourdough, coffee"></textarea><button class="btn gh" data-act="paste" style="margin-top:10px">Add to list</button>`;
-  if(S.tab==='link')body=`<form id="linkf" class="addf"><input id="linki" type="url" inputmode="url" autocomplete="off" placeholder="Paste a recipe or TikTok link" aria-label="Recipe or TikTok link"><button class="sq ac" aria-label="Get ingredients">${ic('plus')}</button></form><p class="xs mu" style="margin:8px 2px 0">Works with most recipe sites, and TikToks that list the ingredients in the caption. You can untick what’s already in your pantry.</p>`;
+  if(S.tab==='link')body=`<form id="linkf" class="addf"><input id="linki" type="url" inputmode="url" autocomplete="off" placeholder="Paste a recipe or TikTok link" aria-label="Recipe or TikTok link"><button class="sq ac" aria-label="Get ingredients">${ic('plus')}</button></form><p class="xs mu" style="margin:8px 2px 0">Works with most recipe sites. For a TikTok or Instagram recipe, copy the caption and paste it under “Paste a note”. You can untick what’s already in your pantry.</p>`;
   if(S.tab==='cook')body=`<form id="cookf" class="addf"><input id="cooki" autocomplete="off" placeholder="What are you making? e.g. apple pie" aria-label="Dish to cook"><button class="sq ac" aria-label="Get ingredients">${ic('spark')}</button></form>
     <div class="chips">${Object.keys(RECIPES).map(r=>`<button class="chip" data-act="cookq" data-q="${esc(r)}">${esc(cap(r))}</button>`).join('')}</div>`;
   if(S.tab==='surprise')body=`<div class="modes">${MODES.map(([m,l],i)=>`<button class="mode" data-act="mode" data-i="${i}"><b>${esc(m)}</b><span class="xs mu">${l?esc(l.split(',').slice(0,4).join(', '))+'…':'Totally random cart'}</span></button>`).join('')}</div>`;
@@ -833,13 +833,13 @@ function cleanIng(raw){
 async function importLink(url){
   url=url.trim();if(!/^https?:\/\//i.test(url))url='https://'+url;
   sheet={k:'loading',t:/tiktok/i.test(url)?'Reading the TikTok caption…':'Reading the recipe…'};render();
-  let j=null;try{const r=await fetch('/api/recipe?url='+encodeURIComponent(url));j=await r.json();if(!r.ok)j=null}catch(e){}
-  if(!j){sheet=null;render();toast('Couldn’t open that link. Try another, or paste the ingredients.');return}
+  let j=null,blocked=false;try{const r=await fetch('/api/recipe?url='+encodeURIComponent(url));j=await r.json();if(!r.ok){blocked=/403|401|429/.test(j?.error||'');j=null}}catch(e){}
+  if(!j){sheet=null;S.tab='paste';render();toast(blocked?'That site won’t let apps read it. Copy the ingredient list and paste it here.':'Couldn’t open that link. Copy the ingredients and paste them here.');return}
   const seen=new Set(),items=[];
   for(const line of j.lines||[]){const c=cleanIng(line);if(!c||seen.has(c.name))continue;
     const known=!!lookup(c.name);if(!j.structured&&!known)continue;seen.add(c.name);
     items.push({name:c.name,qty:c.qty,tier:PANTRY.test(c.name)?'o':known?'e':'r',note:PANTRY.test(c.name)?'You probably have this':''})}
-  if(!items.length){sheet=null;render();toast(j.source==='tiktok'?'That caption doesn’t list ingredients. Try the recipe link instead.':'No ingredient list on that page.');return}
+  if(!items.length){sheet=null;S.tab='paste';render();toast(j.source==='tiktok'?'TikTok doesn’t share captions with apps. Copy the caption and paste it here.':'No ingredient list on that page. Paste the ingredients here instead.');return}
   const R={dish:(j.title||'Recipe').slice(0,70),src:j.source,items:items.slice(0,40)};R.items.forEach(x=>x.on=x.tier!=='o');sheet={k:'recipe',r:R};render()}
 async function cook(q){
   const key=Object.keys(RECIPES).find(k=>norm(q).includes(k)||k.includes(norm(q)));
@@ -882,6 +882,11 @@ document.addEventListener('click',e=>{
   if(a==='del'){S.list=S.list.filter(x=>x.id!==t.dataset.id);save();if(S.trip&&S.view==='nav'){const T=S.trip;T.stops=T.stops.filter((s,k)=>k<T.i||s.it.id!==t.dataset.id);replan();if(T.i>=T.stops.length){sheet=null;S.view='done'}}render()}
   if(a==='clear'){S.list=[];save();render()}
   if(a==='sug'){addItems([{name:t.dataset.n,qty:''}]);afterAdd()}
+  if(a==='paste'&&(/(^|\n)\s*[-•*]?\s*[\d½¼¾⅓⅔]+.*\b(cups?|tbsp|tablespoons?|tsp|teaspoons?|oz|ounces?|grams?|g|lbs?|pounds?|cloves?|cans?)\b/i.test($('#pastei').value)||/ingredients?\s*:|•|#\w/i.test($('#pastei').value))){
+    const raw=$('#pastei').value,cap=/ingredients?\s*:|•|#\w/i.test(raw);
+    const parts=cap?raw.replace(/#[\p{L}\d_]+/gu,' ').replace(/^[\s\S]*?ingredients?\s*:/i,'').split(/\n|•|·|;|,(?![^(]*\))/u):raw.split(/\n/);
+    const seen=new Set(),items=[];for(const line of parts){const c=cleanIng(line);if(!c||seen.has(c.name))continue;if(cap&&!lookup(c.name)&&!c.qty)continue;seen.add(c.name);items.push({name:c.name,qty:c.qty,tier:PANTRY.test(c.name)?'o':'e',note:PANTRY.test(c.name)?'You probably have this':''})}
+    if(items.length){const R={dish:'Your recipe',items};R.items.forEach(x=>x.on=x.tier!=='o');sheet={k:'recipe',r:R};render();return}}
   if(a==='paste'){const v=$('#pastei').value;const n=addItems(splitText(v));render();toast(n?`Added ${n} item${n>1?'s':''}`:'Nothing to add')}
   if(a==='cookq')cook(t.dataset.q);
   if(a==='recipeadd'){const xs=sheet.r.items.filter(x=>x.on);addItems(xs);sheet=null;render();toast(`Added ${xs.length} items`)}
