@@ -1,6 +1,6 @@
 // Reads a recipe link and returns its title and ingredient lines.
 // Recipe sites: schema.org Recipe JSON-LD (what almost every recipe site publishes).
-// TikTok: the public oEmbed endpoint, which returns the video caption.
+// TikTok: the caption from the public video page (oEmbed as a fallback).
 // Anything else: the page's description, split into lines for the app to sort through.
 const dns = require('dns').promises;
 const net = require('net');
@@ -55,11 +55,19 @@ module.exports = async (req, res) => {
     const host = u.hostname.replace(/^www\./, '');
     res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate=604800');
     if (/(^|\.)tiktok\.com$/.test(host)) {
-      const { text } = await get('https://www.tiktok.com/oembed?url=' + encodeURIComponent(u.href));
-      let j = {}; try { j = JSON.parse(text); } catch { }
-      const cap = String(j.title || '');
+      // The public video page carries the caption in its embedded page data.
+      let cap = '', author = '';
+      try {
+        const { text: page } = await get(u.href);
+        const m = page.match(/<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
+        if (m) { try { const it = JSON.parse(m[1]).__DEFAULT_SCOPE__['webapp.video-detail'].itemInfo.itemStruct; cap = String(it.desc || ''); author = it.author && it.author.uniqueId || ''; } catch { } }
+        if (!cap) { const d = page.match(/"desc":"((?:[^"\\]|\\.)*)"/); if (d) { try { cap = JSON.parse('"' + d[1] + '"'); } catch { } } }
+      } catch { }
+      if (!cap) {
+        try { const { text } = await get('https://www.tiktok.com/oembed?url=' + encodeURIComponent(u.href)); const j = JSON.parse(text); cap = String(j.title || ''); author = author || j.author_name || ''; } catch { }
+      }
       const first = cap.replace(/#[\p{L}\d_]+/gu, '').split(/\n|ingredients?\s*:/i)[0].replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').trim();
-      return res.status(200).json({ source: 'tiktok', title: first && first.length < 70 ? first : (j.author_name ? `@${j.author_name}` : 'TikTok recipe'), caption: cap.slice(0, 2200), lines: captionLines(cap), structured: false });
+      return res.status(200).json({ source: 'tiktok', title: first && first.length < 70 ? first : (author ? `@${author}` : 'TikTok recipe'), caption: cap.slice(0, 2200), lines: captionLines(cap), structured: false });
     }
     const { text: html } = await get(u.href);
     const r = fromJsonLd(html);
