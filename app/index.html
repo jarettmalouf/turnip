@@ -69,6 +69,9 @@ body.hastabs #app{padding-bottom:calc(180px + env(safe-area-inset-bottom))}body.
 <div id="app"><div class="top"><div class="wm"><img class="wmi" src="/wordmark.png" alt="Turnip"></div></div><p class="mu">Finding stores near you…</p></div>
 
 <script>
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const API=NATIVE?'https://www.shopwithturnip.com':'';
+function buzz(){try{if(NATIVE&&window.Capacitor.Plugins.Haptics)window.Capacitor.Plugins.Haptics.impact({style:'MEDIUM'});else if(navigator.vibrate)navigator.vibrate(18)}catch(e){}}
 const FOOD=(()=>{
 const k='#1F2522',cr='#FFFDF9',co='#EF5A3C',sg='#8DB07F',dg='#6E9A5F',yl='#F2C14E',br='#C98B4E',ic='#BFD9E6',pk='#F4A08A',tn='#E9DCC6';
 const g=(f,s)=>`fill="${f}" stroke="${k}" stroke-width="${s||2.5}" stroke-linejoin="round" stroke-linecap="round"`;
@@ -441,7 +444,7 @@ function replan(){
   const fin=route(L,prev,L.checkout);
   T.stops=[...done,...stops];T.final={path:fin,ft:Math.round(plen(fin)*FT/5)*5};
   T.total=plen([T.pos,...stops.flatMap(s=>s.path),...fin])*FT}
-function advance(skip){
+function advance(skip){buzz();
   const T=S.trip,st=T.stops[T.i];if(!st)return;
   st.it[skip?'skip':'done']=true;if(skip)T.skipped.push(st.it.name);
   const from=T.pos;T.pos=st.loc.stand;T.h=st.h;T.i++;
@@ -833,7 +836,7 @@ function cleanIng(raw){
 async function importLink(url){
   url=url.trim();if(!/^https?:\/\//i.test(url))url='https://'+url;
   sheet={k:'loading',t:/tiktok/i.test(url)?'Reading the TikTok caption…':'Reading the recipe…'};render();
-  let j=null,blocked=false;try{const r=await fetch('/api/recipe?url='+encodeURIComponent(url));j=await r.json();if(!r.ok){blocked=/403|401|429/.test(j?.error||'');j=null}}catch(e){}
+  let j=null,blocked=false;try{const r=await fetch(API+'/api/recipe?url='+encodeURIComponent(url));j=await r.json();if(!r.ok){blocked=/403|401|429/.test(j?.error||'');j=null}}catch(e){}
   if(!j){sheet=null;S.tab='paste';render();toast(blocked?'That site won’t let apps read it. Copy the ingredient list and paste it here.':'Couldn’t open that link. Copy the ingredients and paste them here.');return}
   const seen=new Set(),items=[];
   for(const line of j.lines||[]){const c=cleanIng(line);if(!c||seen.has(c.name))continue;
@@ -918,7 +921,7 @@ function pick(id){S.storeId=id;const mf=Math.max(0,...Object.values(FIX[id]||{})
 let KSYNC=0;
 async function syncKroger(){
   const o=S.origin,k=o.lat.toFixed(2)+','+o.lng.toFixed(2);if(KSYNC===k)return;KSYNC=k;
-  try{const r=await fetch(`/api/kroger?op=locations&lat=${o.lat}&lng=${o.lng}&r=25`);if(!r.ok)return;const j=await r.json();
+  try{const r=await fetch(`${API}/api/kroger?op=locations&lat=${o.lat}&lng=${o.lng}&r=25`);if(!r.ok)return;const j=await r.json();
     const ks=(j.stores||[]).filter(x=>x.lat&&x.lng).map(x=>{const chain=/food/i.test(x.chain||'')?'Food 4 Less':'Ralphs';const area=String(x.name||'').replace(/^.*?-\s*/,'')||x.city||'';
       return{id:'k'+x.id,kroger:String(x.id),name:chain,area:cap(area.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())),addr:x.addr||'',lat:+x.lat,lng:+x.lng,fmt:'ralphs'}});
     if(!ks.length)return;
@@ -935,7 +938,7 @@ async function findOne(q){
   q=q.trim();if(!q)return;const st=store();const cat=lookup(q);
   const it={id:uid(),name:cap(q),qty:'',cat:cat||'service',guess:!cat};
   sheet={k:'loading',t:`Looking for ${q}…`};render();
-  if(st?.kroger){try{const nm=it.name.slice(0,60).replace(/\|/g,' ').trim();const r=await fetch(`/api/kroger?op=items&loc=${encodeURIComponent(st.kroger)}&q=${encodeURIComponent(nm)}`);
+  if(st?.kroger){try{const nm=it.name.slice(0,60).replace(/\|/g,' ').trim();const r=await fetch(`${API}/api/kroger?op=items&loc=${encodeURIComponent(st.kroger)}&q=${encodeURIComponent(nm)}`);
     if(r.ok){const j=await r.json();const real=parseReal(j.items?.[nm]);if(real){it.real=real;it.realFor=st.kroger;real.maxBay=Math.max(10,real.bay||0);if(real.aisle>L.aisles.length)L=buildLayout(st,real.aisle)}}}catch(e){}}
   sheet={k:'find',it};render()}
 function soloTrip(it){
@@ -948,7 +951,7 @@ async function fetchReal(){
   sheet={k:'loading',t:`Checking the shelves at ${st.name}…`};render();
   let n=0;
   try{for(let i=0;i<need.length;i+=20){const part=need.slice(i,i+20);
-    const r=await fetch(`/api/kroger?op=items&loc=${encodeURIComponent(st.kroger)}&q=${encodeURIComponent(part.map(x=>x.name.slice(0,60).replace(/\|/g,' ')).join('|'))}`);
+    const r=await fetch(`${API}/api/kroger?op=items&loc=${encodeURIComponent(st.kroger)}&q=${encodeURIComponent(part.map(x=>x.name.slice(0,60).replace(/\|/g,' ')).join('|'))}`);
     if(!r.ok)break;const j=await r.json();
     for(const x of part){const v=j.items?.[x.name.slice(0,60).replace(/\|/g,' ').trim()];x.realFor=st.kroger;
       const an=v&&parseInt(v.aisle,10),dsc=String(v&&v.desc||''),isA=/aisle/i.test(dsc)||/^\s*\d+\s*$/.test(dsc);
@@ -966,7 +969,7 @@ function locate0(){
       e=>{S.locMsg=e&&e.code===1?'Location off · West LA':'Near West LA';if(S.view==='arrive')render()},{enableHighAccuracy:true,timeout:7000,maximumAge:60000})}catch(e){}}
 let PENDING=sharedLink();render();locate0();getSample();syncKroger();
 if(PENDING&&S.storeId&&S.view==='list'){const u=PENDING;PENDING=null;importLink(u)}else if(PENDING)toast('Pick your store and we’ll add that recipe');
-try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js')}catch(e){}
+try{if(!NATIVE&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js')}catch(e){}
 }
 </script>
 </body>
