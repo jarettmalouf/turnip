@@ -11,7 +11,9 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="icon" href="/icon-192.png">
-<title>Turnip</title>
+<title>Turnip: grocery store aisle finder</title>
+<meta name="description" content="Type in your grocery list and Turnip walks you to the aisle and shelf for each item. Free, in your browser.">
+<link rel="canonical" href="https://www.shopwithturnip.com/app">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..700,100&family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -25,6 +27,15 @@ button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+.map{width:100%;display:block}.fl{fill:var(--s1);stroke:var(--ln);stroke-width:.4}.sec{fill:var(--s2)}.sec.produce,.sec.pwall{fill:color-mix(in srgb,var(--sg) 22%,var(--s2))}.sec.dairy,.sec.eggs{fill:color-mix(in srgb,var(--ice) 16%,var(--s2))}.sec.on{fill:color-mix(in srgb,var(--ac) 30%,var(--s2))}
+.tbl{fill:color-mix(in srgb,var(--sg) 40%,var(--s1))}.lane{fill:var(--ln)}.gon{fill:var(--s2)}.gon.fz{fill:color-mix(in srgb,var(--ice) 35%,var(--s2))}
+.lb{paint-order:stroke;stroke:var(--s1);stroke-width:.9px;stroke-linejoin:round;font:600 2.6px Inter,system-ui,sans-serif;fill:var(--mu);text-anchor:middle;dominant-baseline:middle}.lb.s{font-size:2.2px}.an{font:700 2.4px Inter,system-ui,sans-serif;fill:var(--mu);text-anchor:middle}.an.on{fill:var(--ac)}
+.door{stroke:var(--ac);stroke-width:1}.rt{fill:none;stroke:var(--ac);stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}.rt.dn{stroke:var(--mu);opacity:.6}
+.rt.draw{stroke-dasharray:var(--l);stroke-dashoffset:var(--l);animation:dr 2.2s cubic-bezier(.6,0,.2,1) .2s forwards}@keyframes dr{to{stroke-dashoffset:0}}
+.stp circle{fill:var(--bg);stroke:var(--ac);stroke-width:.6}.stp text{font:700 1.9px Inter,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}.stp.dn circle{stroke:var(--mu);fill:var(--s2)}.stp.dn text{fill:var(--mu)}.stp.cur circle{fill:var(--ac)}.stp.cur text{fill:#fff}
+.halo{fill:var(--ice);opacity:.25;animation:pl2 1.8s ease-out infinite}@keyframes pl2{50%{opacity:.05}}.me{fill:var(--ice);stroke:var(--bg);stroke-width:.6}
 </style>
 </head>
 <body>
@@ -170,7 +181,7 @@ const CAT=[
 ['canned','Canned Goods','dry','canned tomatoes,diced tomatoes,kidney beans,anchovies,tomato paste,black beans,pinto beans,chickpeas,refried beans,tuna,canned corn,coconut milk,cranberry sauce,fried onions,green chiles,canned pumpkin'],
 ['soup','Soups & Broth','dry','chicken broth,chicken stock,beef broth,vegetable broth,soup,ramen,instant ramen,cup noodles,bouillon,stuffing mix,gravy'],
 ['intl','International','dry','soy sauce,sriracha,tortillas,flour tortillas,corn tortillas,taco shells,salsa,enchilada sauce,fish sauce,curry paste,rice noodles,nori,hoisin,gochujang,panko'],
-['cond','Condiments & Spreads','dry','ketchup,mustard,dijon mustard,mayonnaise,mayo,hot sauce,bbq sauce,ranch,salad dressing,relish,pickles,olives,honey,peanut butter,jelly,jam,almond butter,nutella'],
+['cond','Condiments & Spreads','dry','tahini,hummus,ketchup,mustard,dijon mustard,mayonnaise,mayo,hot sauce,bbq sauce,ranch,salad dressing,relish,pickles,olives,honey,peanut butter,jelly,jam,almond butter,nutella'],
 ['snacks','Chips & Snacks','dry','chips,potato chips,tortilla chips,pretzels,popcorn,pita chips,beef jerky,rice cakes'],
 ['crackers','Crackers & Cookies','dry','crackers,oreos,cookies,graham crackers,goldfish,animal crackers,water crackers'],
 ['candy','Candy','dry','candy,chocolate bar,chocolate,dark chocolate,gummy bears,mints,gum,marshmallows'],
@@ -436,7 +447,7 @@ function advance(skip){
   const from=T.pos;T.pos=st.loc.stand;T.h=st.h;T.i++;
   try{if(PROF.buzz!==false)navigator.vibrate?.(skip?[8]:[12,40,12])}catch(e){}
   save();
-  if(T.i>=T.stops.length){S.view='done';render();return}
+  if(T.i>=T.stops.length){if(T.solo){S.trip=null;S.view='list';render();toast(skip?'Skipped':'Found it');return}S.view='done';render();return}
   render();animateYou(T.stops[T.i].path)}
 function remaining(){const T=S.trip,left=T.stops.slice(T.i);const ft=left.reduce((s,x)=>s+plen(x.path),0)*FT+T.final.ft;return{ft,min:Math.max(1,Math.round((ft/3.2+left.length*14)/60))}}
 
@@ -514,7 +525,7 @@ right:'<path d="M7 21v-7a4 4 0 0 1 4-4h7"/><path d="m14 6 4 4-4 4"/>',
 straight:'<path d="M12 21V4"/><path d="m7 9 5-5 5 5"/>',
 uturn:'<path d="M8 21V9a5 5 0 0 1 10 0v4"/><path d="m14 10 4 4 4-4" transform="translate(-4 0)"/>',
 here:'<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9"/>',
-check:'<path d="m5 12 5 5 9-10"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',
+check:'<path d="m5 12 5 5 9-10"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',
 list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
 eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
 pin:'<path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
@@ -599,10 +610,11 @@ function vList(){
   const st=store(),groups={};
   S.list.filter(i=>!i.done).forEach(i=>{const loc=locate(L,i),k=loc.kind==='aisle'?(loc.frozen?'Frozen':'Aisles'):loc.name;(groups[k]=groups[k]||[]).push({i,loc})});
   const n=S.list.filter(i=>!i.done).length;
-  const tabs=[['type','Type'],['paste','Paste a note'],['cook','Cook something'],['surprise','Surprise me']];
+  const tabs=[['type','Type'],['paste','Paste a note'],['link','Recipe link'],['cook','Cook something'],['surprise','Surprise me']];
   let body='';
   if(S.tab==='type')body=`<form id="addf" class="addf"><input id="addi" autocomplete="off" placeholder="Add something, like “2 lemons”" aria-label="Add an item"><button class="sq ac" aria-label="Add">${ic('plus')}</button></form><div id="sugg" class="sugg"></div>`;
   if(S.tab==='paste')body=`<textarea id="pastei" rows="6" placeholder="Paste from Notes, a text, anywhere.&#10;- milk&#10;- 2 avocados&#10;eggs, sourdough, coffee"></textarea><button class="btn gh" data-act="paste" style="margin-top:10px">Add to list</button>`;
+  if(S.tab==='link')body=`<form id="linkf" class="addf"><input id="linki" type="url" inputmode="url" autocomplete="off" placeholder="Paste a recipe or TikTok link" aria-label="Recipe or TikTok link"><button class="sq ac" aria-label="Get ingredients">${ic('plus')}</button></form><p class="xs mu" style="margin:8px 2px 0">Works with most recipe sites, and TikToks that list the ingredients in the caption. You can untick what’s already in your pantry.</p>`;
   if(S.tab==='cook')body=`<form id="cookf" class="addf"><input id="cooki" autocomplete="off" placeholder="What are you making? e.g. apple pie" aria-label="Dish to cook"><button class="sq ac" aria-label="Get ingredients">${ic('spark')}</button></form>
     <div class="chips">${Object.keys(RECIPES).map(r=>`<button class="chip" data-act="cookq" data-q="${esc(r)}">${esc(cap(r))}</button>`).join('')}</div>`;
   if(S.tab==='surprise')body=`<div class="modes">${MODES.map(([m,l],i)=>`<button class="mode" data-act="mode" data-i="${i}"><b>${esc(m)}</b><span class="xs mu">${l?esc(l.split(',').slice(0,4).join(', '))+'…':'Totally random cart'}</span></button>`).join('')}</div>`;
@@ -615,8 +627,10 @@ function vList(){
 .grp h4{margin:22px 0 6px;font:600 13px Inter,system-ui,sans-serif;color:var(--mu)}.row{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid var(--ln)}
 .row .nm{font-weight:500}.row .q{color:var(--mu);font-size:14px}.row .wh{margin-left:auto;font-size:13px;color:var(--mu);text-align:right;white-space:nowrap}.row .del{width:44px;height:44px;display:grid;place-items:center;color:var(--mu);margin-right:-10px}
 .empty{padding:34px 10px;text-align:center}
+.findf{display:flex;align-items:center;gap:8px;background:var(--s1);border:1px solid var(--ln);border-radius:18px;padding:6px 6px 6px 14px;margin:2px 0 18px;box-shadow:var(--sh)}.findf .mg{color:var(--mu);display:grid}.findf input{flex:1;border:0;background:transparent;font-size:16px;min-height:44px;outline:none}.findf .go{min-height:44px;padding:0 16px;border-radius:13px;background:var(--ink);color:var(--bg);font-weight:600}
 </style>
 <div class="top"><button class="chip" data-act="stores">${ic('back',16)} ${esc(st.name)} <span class="mu">${esc(st.area)}</span></button>${n?`<button class="chip" data-act="clear">Clear</button>`:''}</div>
+<form id="findf" class="findf"><span class="mg">${ic('search',20)}</span><input id="findi" autocomplete="off" placeholder="Where’s the… just one thing" aria-label="Find one item in this store"><button class="go">Find</button></form>
 <h1 style="font-size:36px">Your list</h1>
 <div class="tabs">${tabs.map(([k,t])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-k="${k}">${t}</button>`).join('')}</div>
 <div class="fade">${body}</div>
@@ -627,13 +641,6 @@ function vOverview(){
   const T=S.trip,r=remaining(),secs=[];
   T.stops.forEach(s=>{const k=s.loc.kind==='aisle'?`Aisle ${s.loc.aisle}`:s.loc.name;if(secs[secs.length-1]!==k)secs.push(k)});
   return`<style>
-.map{width:100%;display:block}.fl{fill:var(--s1);stroke:var(--ln);stroke-width:.4}.sec{fill:var(--s2)}.sec.produce,.sec.pwall{fill:color-mix(in srgb,var(--sg) 22%,var(--s2))}.sec.dairy,.sec.eggs{fill:color-mix(in srgb,var(--ice) 16%,var(--s2))}.sec.on{fill:color-mix(in srgb,var(--ac) 30%,var(--s2))}
-.tbl{fill:color-mix(in srgb,var(--sg) 40%,var(--s1))}.lane{fill:var(--ln)}.gon{fill:var(--s2)}.gon.fz{fill:color-mix(in srgb,var(--ice) 35%,var(--s2))}
-.lb{paint-order:stroke;stroke:var(--s1);stroke-width:.9px;stroke-linejoin:round;font:600 2.6px Inter,system-ui,sans-serif;fill:var(--mu);text-anchor:middle;dominant-baseline:middle}.lb.s{font-size:2.2px}.an{font:700 2.4px Inter,system-ui,sans-serif;fill:var(--mu);text-anchor:middle}.an.on{fill:var(--ac)}
-.door{stroke:var(--ac);stroke-width:1}.rt{fill:none;stroke:var(--ac);stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}.rt.dn{stroke:var(--mu);opacity:.6}
-.rt.draw{stroke-dasharray:var(--l);stroke-dashoffset:var(--l);animation:dr 2.2s cubic-bezier(.6,0,.2,1) .2s forwards}@keyframes dr{to{stroke-dashoffset:0}}
-.stp circle{fill:var(--bg);stroke:var(--ac);stroke-width:.6}.stp text{font:700 1.9px Inter,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}.stp.dn circle{stroke:var(--mu);fill:var(--s2)}.stp.dn text{fill:var(--mu)}.stp.cur circle{fill:var(--ac)}.stp.cur text{fill:#fff}
-.halo{fill:var(--ice);opacity:.25;animation:pl2 1.8s ease-out infinite}@keyframes pl2{50%{opacity:.05}}.me{fill:var(--ice);stroke:var(--bg);stroke-width:.6}
 .kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.kp div{background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:12px}.kp b{display:block;font:700 26px/1 "Inter Tight",Inter,system-ui,sans-serif}
 .seq{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}.seq span{padding:5px 10px;border-radius:99px;background:var(--s2)}.seq i{color:var(--mu);font-style:normal}
 .tg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-top:1px solid var(--ln);margin-top:16px;width:100%;text-align:left}.sw{width:50px;height:30px;border-radius:99px;background:var(--ln);position:relative;flex:none;transition:.2s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}.sw.on{background:var(--ac)}.sw.on::after{left:23px}
@@ -751,7 +758,7 @@ function vSheet(){
   if(sheet.k==='home'){const o=S.origin;b=`<h2 style="font-size:26px;margin-bottom:8px">Home store</h2><p class="sm mu" style="margin:0 0 8px">We’ll put it first when you open the app.</p>${STORES.map(x=>({...x,d:km(o,x)})).sort((p,q)=>p.d-q.d).slice(0,15).map(x=>`<button class="row" style="width:100%;text-align:left" data-act="home" data-id="${x.id}"><div><div class="nm">${esc(x.name)}</div><div class="xs mu">${esc(x.area)} · ${mi(x.d)}</div></div>${PROF.home===x.id?ic('check',18):''}</button>`).join('')}`}
   if(sheet.k==='add')b=`<h2 style="font-size:26px;margin-bottom:12px">Forgot something?</h2><form id="addf" class="addf"><input id="addi" autocomplete="off" placeholder="Add an item" aria-label="Add an item"><button class="sq ac" aria-label="Add">${ic('plus')}</button></form><div id="sugg" class="sugg"></div><p class="xs mu">No problem. We’ll work it in from where you are.</p>`;
   if(sheet.k==='recipe'){const R=sheet.r;
-    b=`<h2 style="font-size:26px">${esc(cap(R.dish))}</h2><p class="sm mu" style="margin:4px 0 10px">${R.ai?'':''}Untick whatever’s already in your pantry.</p>
+    b=`<h2 style="font-size:26px">${esc(cap(R.dish))}</h2><p class="sm mu" style="margin:4px 0 10px">${R.src?`From ${esc(R.src)}. `:''}Untick whatever’s already in your pantry.</p>
     ${[['e','Essential'],['r','Recommended'],['o','Optional']].map(([t,lbl])=>{const xs=R.items.map((x,k)=>({...x,k})).filter(x=>x.tier===t);return xs.length?`<h4 style="margin:16px 0 4px;font:600 13px Inter,system-ui,sans-serif;color:var(--mu)">${lbl}</h4>${xs.map(x=>`<label class="row"><input type="checkbox" id="rc${x.k}" ${x.on?'checked':''} data-k="${x.k}" class="rck"><div><div class="nm">${esc(cap(x.name))} ${x.qty?`<span class="q">· ${esc(x.qty)}</span>`:''}</div>${x.note?`<div class="xs mu">${esc(x.note)}</div>`:''}</div></label>`).join('')}`:''}).join('')}
     <button class="btn ac" data-act="recipeadd" style="margin-top:16px">Add to list</button>`}
   if(sheet.k==='fix'){const f=sheet.f,secs=['produce','pwall','bakery','deli','cheese','meat','seafood','dairy','eggs','wine','floral'].filter(k=>L.secs[k]);
@@ -766,6 +773,17 @@ function vSheet(){
     <div class="fxl">Shelf</div><div class="fxg">${['Bottom','2nd from bottom','Middle','2nd from top','Top'].map((t,i)=>ch('shelf',i+1,t,f.shelf===i+1)).join('')}</div>
     <div class="fxl">${f.sec?'Where along it':'Depth'}</div><div class="fxg">${[['front',f.sec?'Start':'Front'],['middle','Middle'],['back',f.sec?'End':'Back']].map(([v,t])=>ch('depth',v,t,f.depth===v)).join('')}</div>
     <button class="btn ac" data-act="fixsave" ${(f.aisle&&f.dx)||f.sec?'':'disabled'}>Save & mark found</button>`}
+  if(sheet.k==='find'){const it=sheet.it,loc=locate(L,it),st=store();
+    const side=loc.kind==='aisle'?((loc.shelfPt.x-loc.stand.x)<0?'Left side':'Right side'):'';
+    const frac=(loc.bay-.5)/loc.bays,depth=loc.kind==='aisle'?(frac<.34?'Near the front':frac<.67?'Middle of the aisle':'Near the back'):'';
+    const near=loc.kind==='aisle'?null:L.aisles.reduce((b,a)=>Math.abs(a.x-loc.stand.x)<Math.abs(b.x-loc.stand.x)?a:b,L.aisles[0]);
+    const where=loc.kind==='aisle'?`Aisle ${loc.aisle}`:`${loc.name}${near?`, by Aisle ${near.n}`:''}`;
+    const inList=S.list.some(x=>!x.done&&norm(x.name)===norm(it.name));
+    b=`<style>.fh{display:flex;gap:14px;align-items:center}.fh .fd{width:72px;height:72px;flex:none;border-radius:20px;background:var(--s2);display:grid;place-items:center}.fw{font:600 34px Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100;color:var(--ac);line-height:1.05;margin:16px 0 6px}.ftags{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.ftags span{padding:8px 14px;border-radius:99px;background:var(--s2);font:600 15px "Inter Tight",Inter,system-ui,sans-serif}.fmap{border:1px solid var(--ln);border-radius:18px;overflow:hidden;padding:6px;margin-bottom:14px}.frow{display:flex;gap:8px}</style>
+    <div class="fh"><div class="fd">${FOOD(it.name,it.cat,54)}</div><div><h2 style="font-size:28px">${esc(it.name)}</h2><p class="sm mu" style="margin:2px 0 0">${esc(st.name)}${it.real?' · from the store’s shelf data':''}</p></div></div>
+    ${it.guess&&!it.real?`<p class="fw" style="font-size:26px">Not sure on this one</p><p class="sm mu" style="margin:0 0 14px">We don’t know where ${esc(it.name.toLowerCase())} lives yet. Customer service is by the checkouts, or tap “Not here?” after you find it so we learn.</p>`:`<p class="fw">${esc(where)}</p><div class="ftags">${side?`<span>${side}, facing the back</span>`:''}<span>${esc(shelfWords(loc))}</span>${depth?`<span>${depth}</span>`:''}</div>`}
+    <div class="fmap">${mapSVG({aisle:loc.aisle,hi:loc.sec,nums:false})}</div>
+    <div class="frow"><button class="btn gh" data-act="findadd" ${inList?'disabled':''} style="flex:1">${inList?'On your list':S.trip&&!S.trip.solo?'Add to my route':'Add to list'}</button><button class="btn ac" data-act="findgo" style="flex:1.4">${it.guess&&!it.real?'Take me to the desk':'Take me there'}</button></div>`}
   if(sheet.k==='loading')b=`<div style="padding:40px 0;text-align:center"><div class="spin"></div><p class="mu">${esc(sheet.t)}</p></div>`;
   return`<style>.rck{width:22px;height:22px;accent-color:var(--ac);flex:none}.spin{width:36px;height:36px;border-radius:50%;border:3px solid var(--ln);border-top-color:var(--ac);margin:0 auto 12px;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}</style>
 <div class="sheet-bg" data-act="closesheet"></div><div class="sheet" role="dialog" aria-modal="true"><div><div class="grab"></div>${b}</div></div>`}
@@ -785,12 +803,44 @@ function suggest(){
   b.innerHTML=m.map(n=>`<button class="chip" data-act="sug" data-n="${esc(n)}">${esc(cap(n))}</button>`).join('')}
 function bindForms(){
   const pn=$('#pname');if(pn)pn.onchange=()=>{PROF.name=pn.value.trim().slice(0,30);saveProf();render()};
-  const f=$('#addf');if(f){f.onsubmit=e=>{e.preventDefault();const v=$('#addi').value;if(!v.trim())return;addItems(splitText(v));afterAdd()};$('#addi').oninput=suggest}
+  const f=$('#addf');if(f){f.onsubmit=e=>{e.preventDefault();const v=$('#addi').value;if(!v.trim())return;if(/^\s*(https?:\/\/|www\.)\S+\s*$/i.test(v)&&S.view!=='nav'){importLink(v);return}addItems(splitText(v));afterAdd()};$('#addi').oninput=suggest}
+  const lf=$('#linkf');if(lf)lf.onsubmit=e=>{e.preventDefault();const v=$('#linki').value.trim();if(v)importLink(v)};
+  const ff=$('#findf');if(ff)ff.onsubmit=e=>{e.preventDefault();findOne($('#findi').value)};
   const c=$('#cookf');if(c)c.onsubmit=e=>{e.preventDefault();const v=$('#cooki').value.trim();if(v)cook(v)};
   document.querySelectorAll('.rck').forEach(x=>x.onchange=()=>{sheet.r.items[+x.dataset.k].on=x.checked})}
 function afterAdd(){
-  if(S.view==='nav'){sheet=null;replan();render();toast('Added. Route updated.')}
+  if(S.view==='nav'){sheet=null;const last=S.list[S.list.length-1];replan();render();
+    const T=S.trip,k=T.stops.findIndex((x,j)=>j>=T.i&&x.it.id===last?.id);
+    if(k>=0){const l=T.stops[k].loc,w=l.kind==='aisle'?`Aisle ${l.aisle}`:l.name,n=k-T.i;toast(`${last.name}: ${w}, ${n===0?'next up':n===1?'after this one':`in ${n} stops`}`)}else toast('Added. Route updated.')}
   else{render();setTimeout(()=>$('#addi')?.focus(),0)}}
+
+const UNITS='cups?|c\\.|tablespoons?|tbsps?|tbs|tbsp|teaspoons?|tsps?|tsp|ounces?|oz|fl\\.? oz|pounds?|lbs?|lb|grams?|g|kilograms?|kg|ml|milliliters?|liters?|l|cloves?|cans?|tins?|jars?|packages?|pkgs?|packets?|boxes?|bags?|bottles?|pinch(?:es)?|dash(?:es)?|bunch(?:es)?|heads?|sprigs?|stalks?|slices?|sticks?|pieces?|handfuls?|fillets?|quarts?|qts?|pints?|pts?|gallons?|inch(?:es)?|"|cm';
+const PANTRY=/^(water|ice|salt|kosher salt|sea salt|black pepper|pepper|salt and pepper|ground black pepper|cooking spray|ice cubes)$/;
+function cleanIng(raw){
+  let s=String(raw||'').replace(/\s+/g,' ').trim();if(!s||s.length>140)return null;
+  s=s.replace(/^[\s\-–*•·▪◦✔✓☐]+/,'').replace(/^(step\s*)?\d+[.)]\s+/i,'');
+  if(/ingredients?\s*:?\s*$|:\s*$/i.test(s)||/[\u{1F300}-\u{1FAFF}]/u.test(s)&&s.split(' ').length>3)return null;
+  if(/^(ingredients?|for the|instructions?|method|directions|serves|makes|yield|optional|garnish|notes?)\b.*:?$/i.test(s)&&s.length<30)return null;
+  s=s.replace(/\(.*?\)/g,' ').replace(/\[.*?\]/g,' ').replace(/^(?:the\s+)?(?:juice|zest|zest and juice|juice and zest)\s+of\s+(?:\d+|an?|one|two|half an?|½)?\s*/i,'');
+  const fr='[\\d½¼¾⅓⅔⅛⅜⅝⅞]+(?:[./][\\d]+)?(?:\\s*[½¼¾⅓⅔⅛])?';
+  const qm=s.match(new RegExp(`^((?:${fr})(?:\\s*(?:-|to|–)\\s*${fr})?\\s*(?:x\\s*)?(?:(?:${UNITS})\\b\\.?)?(?:\\s+(?:${fr})\\s*(?:${UNITS})\\b\\.?)?|(?:a|an|one|two|three|four|five|six|a few|a couple of|some|a pinch of|a handful of|a splash of|a dash of)\\s+(?:(?:${UNITS})\\b\\.?)?)\\s*(?:of\\s+)?`,'i'));
+  let qty='';if(qm&&qm[0].trim()){qty=qm[1].trim().replace(/\s+/g,' ');s=s.slice(qm[0].length)}
+  s=s.split(/,| - | – | — |;| for (?:serving|garnish|the)| to taste| or more| or to| plus more| if needed| \bdivided\b/i)[0];
+  s=s.replace(/\b(fresh(?:ly)?|finely|roughly|thinly|coarsely|chopped|minced|diced|sliced|grated|shredded|crushed|peeled|seeded|cubed|melted|softened|beaten|packed|heaping|level|large|medium|small|extra|organic|good quality|store[- ]bought|homemade|cold|warm|hot|room temperature|optional|about|approximately|plus|whole)\b/gi,' ');
+  s=s.replace(/^\s*(of|and|or)\s+/i,'').replace(/\s+/g,' ').trim().toLowerCase().replace(/[.:!*]+$/,'');
+  if(!s||s.length<2||s.length>48||/^(to|and|or|the|of|a)$/.test(s)||/https?:|www\.|@|follow|recipe|link in bio|comment|save this/.test(s))return null;
+  return{name:s,qty:qty.length<20?qty:''}}
+async function importLink(url){
+  url=url.trim();if(!/^https?:\/\//i.test(url))url='https://'+url;
+  sheet={k:'loading',t:/tiktok/i.test(url)?'Reading the TikTok caption…':'Reading the recipe…'};render();
+  let j=null;try{const r=await fetch('/api/recipe?url='+encodeURIComponent(url));j=await r.json();if(!r.ok)j=null}catch(e){}
+  if(!j){sheet=null;render();toast('Couldn’t open that link. Try another, or paste the ingredients.');return}
+  const seen=new Set(),items=[];
+  for(const line of j.lines||[]){const c=cleanIng(line);if(!c||seen.has(c.name))continue;
+    const known=!!lookup(c.name);if(!j.structured&&!known)continue;seen.add(c.name);
+    items.push({name:c.name,qty:c.qty,tier:PANTRY.test(c.name)?'o':known?'e':'r',note:PANTRY.test(c.name)?'You probably have this':''})}
+  if(!items.length){sheet=null;render();toast(j.source==='tiktok'?'That caption doesn’t list ingredients. Try the recipe link instead.':'No ingredient list on that page.');return}
+  const R={dish:(j.title||'Recipe').slice(0,70),src:j.source,items:items.slice(0,40)};R.items.forEach(x=>x.on=x.tier!=='o');sheet={k:'recipe',r:R};render()}
 async function cook(q){
   const key=Object.keys(RECIPES).find(k=>norm(q).includes(k)||k.includes(norm(q)));
   sheet={k:'loading',t:`Thinking about ${q}…`};render();
@@ -848,6 +898,8 @@ document.addEventListener('click',e=>{
   if(a==='again'){S.list=[];S.trip=null;S.view='list';save();render()}
   if(a==='sheet'){sheet={k:t.dataset.k};render();if(sheet.k==='add')setTimeout(()=>$('#addi')?.focus(),50)}
   if(a==='closesheet'){sheet=null;render()}
+  if(a==='findgo'&&sheet?.k==='find'){soloTrip(sheet.it)}
+  if(a==='findadd'&&sheet?.k==='find'){const it=sheet.it;S.list.push({id:it.id,name:it.name,qty:'',cat:it.cat,guess:it.guess,real:it.real,realFor:it.realFor});save();sheet=null;if(S.trip&&!S.trip.solo&&S.view==='nav'){afterAdd()}else{render();toast('Added to your list')}}
   if(a==='oos'){const T=S.trip,st=T&&T.stops[T.i];if(st){(T.oos=T.oos||[]).push(st.it.name);st.it.oos=true}sheet=null;advance(true);toast('Marked out of stock. Thanks for flagging it.')}
   if(a==='fixopen'){sheet={k:'fix',f:{shelf:3,depth:'middle'}};render()}
   if(a==='fixset'){const f=sheet.f,g=t.dataset.g,v=t.dataset.v;
@@ -855,7 +907,7 @@ document.addEventListener('click',e=>{
   if(a==='fixsave'){const T=S.trip,st=T.stops[T.i],f=sheet.f,sid=store().id;
     (FIX[sid]=FIX[sid]||{})[norm(st.it.name)]={aisle:f.aisle,dx:f.dx,sec:f.sec,shelf:f.shelf,depth:f.depth};saveFix();
     if(f.aisle>L.N)L=buildLayout(store(),f.aisle);sheet=null;toast('Saved. Thanks for teaching us.');advance(false)}});
-function pick(id){S.storeId=id;const mf=Math.max(0,...Object.values(FIX[id]||{}).map(f=>f.aisle||0));L=buildLayout(store(),mf);S.list=S.list.filter(x=>!x.done).map(x=>({...x,skip:false}));S.view='list';render();scrollTo(0,0)}
+function pick(id){S.storeId=id;const mf=Math.max(0,...Object.values(FIX[id]||{}).map(f=>f.aisle||0));L=buildLayout(store(),mf);S.list=S.list.filter(x=>!x.done).map(x=>({...x,skip:false}));S.view='list';render();scrollTo(0,0);if(typeof PENDING!=='undefined'&&PENDING){const u=PENDING;PENDING=null;importLink(u)}}
 
 /* ---------- live Kroger (Ralphs) data ---------- */
 let KSYNC=0;
@@ -868,6 +920,23 @@ async function syncKroger(){
     for(let i=STORES.length-1;i>=0;i--)if(STORES[i].name==='Ralphs'&&!STORES[i].kroger)STORES.splice(i,1);
     for(const x of ks)if(!STORES.some(s=>s.id===x.id))STORES.push(x);
     if(S.view==='arrive'&&!OB)render()}catch(e){}}
+
+function parseReal(v){const an=v&&parseInt(v.aisle,10),dsc=String(v&&v.desc||''),isA=/aisle/i.test(dsc)||/^\s*\d+\s*$/.test(dsc);
+  const sec=!isA&&v?([[/fruit|veg|produce|salad|herb/i,'produce'],[/bakery|bread/i,'bakery'],[/deli|prepared|sushi/i,'deli'],[/cheese/i,'cheese'],[/meat|butcher/i,'meat'],[/seafood|fish/i,'seafood'],[/dairy|milk|yogurt/i,'dairy'],[/egg/i,'eggs'],[/wine|beer|liquor|spirit/i,'wine'],[/floral|flower/i,'floral']].find(([r])=>r.test(dsc))||[])[1]:null;
+  return v&&((isA&&an>0&&an<80)||sec)?{aisle:isA?an:0,sec,side:String(v.side||'').toUpperCase(),shelf:parseInt(v.shelf,10)||0,bay:parseInt(v.bay,10)||0,desc:v.desc||'',product:v.product||''}:null}
+function shelfWords(loc){const SN={2:['Lower shelf','Upper shelf'],3:['Bottom shelf','Middle shelf','Top shelf'],4:['Bottom shelf','Second from the bottom','Second from the top','Top shelf'],5:['Bottom shelf','Second from the bottom','Middle shelf','Second from the top','Top shelf']};
+  return loc.kind==='counter'?'Ask at the counter':loc.kind==='tables'?(loc.shelf===2?'Back of the table':'Front of the table'):(SN[loc.shelves]||[])[loc.shelf-1]||(loc.shelf===1?'Bottom shelf':loc.shelf===loc.shelves?'Top shelf':`Shelf ${loc.shelf} from the bottom`)}
+async function findOne(q){
+  q=q.trim();if(!q)return;const st=store();const cat=lookup(q);
+  const it={id:uid(),name:cap(q),qty:'',cat:cat||'service',guess:!cat};
+  sheet={k:'loading',t:`Looking for ${q}…`};render();
+  if(st?.kroger){try{const nm=it.name.slice(0,60).replace(/\|/g,' ').trim();const r=await fetch(`/api/kroger?op=items&loc=${encodeURIComponent(st.kroger)}&q=${encodeURIComponent(nm)}`);
+    if(r.ok){const j=await r.json();const real=parseReal(j.items?.[nm]);if(real){it.real=real;it.realFor=st.kroger;real.maxBay=Math.max(10,real.bay||0);if(real.aisle>L.aisles.length)L=buildLayout(st,real.aisle)}}}catch(e){}}
+  sheet={k:'find',it};render()}
+function soloTrip(it){
+  const loc=locate(L,it),path=route(L,L.entry,loc.stand),d=describe(L,path,loc,null,{x:0,y:-1}),fin=route(L,loc.stand,L.checkout);
+  S.trip={stops:[{it,loc,path,...d}],i:0,pos:L.entry,h:{x:0,y:-1},t0:Date.now(),skipped:[],solo:true,final:{path:fin,ft:Math.round(plen(fin)*FT/5)*5}};
+  S.trip.total=plen([L.entry,...path,...fin])*FT;sheet=null;S.view='nav';render();animateYou(path)}
 async function fetchReal(){
   const st=store();if(!st?.kroger)return 0;
   const need=S.list.filter(x=>!x.done&&!x.skip&&x.realFor!==st.kroger);if(!need.length)return 0;
@@ -885,11 +954,13 @@ async function fetchReal(){
   sheet=null;return n}
 
 /* ---------- geolocation (falls back to West LA) ---------- */
+function sharedLink(){try{const q=new URLSearchParams(location.search),u=q.get('url')||(q.get('text')||'').match(/https?:\/\/\S+/)?.[0];if(u){history.replaceState(null,'','/app');return u}}catch(e){}return null}
 function locate0(){
   try{if(!navigator.geolocation)throw 0;
     navigator.geolocation.getCurrentPosition(p=>{S.origin={lat:p.coords.latitude,lng:p.coords.longitude,src:'gps'};S.locMsg='Using your location';syncKroger();if(S.view==='arrive')render()},
       e=>{S.locMsg=e&&e.code===1?'Location off · West LA':'Near West LA';if(S.view==='arrive')render()},{enableHighAccuracy:true,timeout:7000,maximumAge:60000})}catch(e){}}
-render();locate0();getSample();syncKroger();
+let PENDING=sharedLink();render();locate0();getSample();syncKroger();
+if(PENDING&&S.storeId&&S.view==='list'){const u=PENDING;PENDING=null;importLink(u)}else if(PENDING)toast('Pick your store and we’ll add that recipe');
 try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js')}catch(e){}
 }
 </script>
