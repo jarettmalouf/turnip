@@ -66,7 +66,7 @@ module.exports = async (req, res) => {
       if (!cap) {
         try { const { text } = await get('https://www.tiktok.com/oembed?url=' + encodeURIComponent(u.href)); const j = JSON.parse(text); cap = String(j.title || ''); author = author || j.author_name || ''; } catch { }
       }
-      const first = cap.replace(/#[\p{L}\d_]+/gu, '').split(/\n|ingredients?\s*:/i)[0].replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').trim();
+      const first = cap.replace(/#[\p{L}\d_]+/gu, '').split(/\n|\s{2,}|\bingredients?\b/i)[0].replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').trim();
       return res.status(200).json({ source: 'tiktok', title: first && first.length < 70 ? first : (author ? `@${author}` : 'TikTok recipe'), caption: cap.slice(0, 2200), lines: captionLines(cap), structured: false });
     }
     const { text: html } = await get(u.href);
