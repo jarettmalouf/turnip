@@ -3,10 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Turnip: turn-by-turn for the grocery store</title>
-<meta name="description" content="Where the f*** is the milk? Turnip knows. Type in your list and it tells you where each thing is, down to the shelf.">
+<title>Turnip: turn-by-turn directions to every item in the grocery store</title>
+<meta name="description" content="Turnip is a free grocery store aisle finder for Los Angeles. Type in your shopping list and it walks you to the aisle, side and shelf for each item at Ralphs and other LA stores.">
+<link rel="canonical" href="https://www.shopwithturnip.com/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Turnip">
+<meta property="og:url" content="https://www.shopwithturnip.com/">
 <meta name="theme-color" content="#fbf7f1">
 <meta property="og:title" content="Turnip: turn-by-turn for the grocery store">
+<meta name="twitter:title" content="Turnip: turn-by-turn for the grocery store">
+<meta name="twitter:description" content="Where the f*** is the milk? Turnip knows. Type in your list and it tells you where each thing is, down to the shelf.">
+<meta name="twitter:image" content="https://shopwithturnip.com/site/og.png">
 <meta property="og:description" content="Where the f*** is the milk? Turnip knows. Type in your list and it tells you where each thing is, down to the shelf.">
 <meta property="og:image" content="https://shopwithturnip.com/site/og.png">
 <meta property="og:image:width" content="1200">
@@ -31,6 +39,7 @@ a{color:inherit}
 .eyebrow{font-size:14px;font-weight:700;color:var(--act);margin:0 0 14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "Organization", "name": "Turnip", "url": "https://www.shopwithturnip.com/", "logo": "https://www.shopwithturnip.com/icon-512.png", "email": "jarett@shopwithturnip.com", "areaServed": "Los Angeles, CA"}, {"@context": "https://schema.org", "@type": "WebSite", "name": "Turnip", "alternateName": ["Shop with Turnip", "shopwithturnip"], "url": "https://www.shopwithturnip.com/"}, {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Turnip", "applicationCategory": "ShoppingApplication", "operatingSystem": "Web, iOS, Android", "url": "https://www.shopwithturnip.com/app", "description": "Turnip is a free grocery store aisle finder for Los Angeles. Type in your shopping list and it walks you to the aisle, side and shelf for each item at Ralphs and other LA stores.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://shopwithturnip.com/site/og.png"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Turnip?", "acceptedAnswer": {"@type": "Answer", "text": "Turnip is a free web app that gives you turn-by-turn directions inside a grocery store. Type in your shopping list and it plans one route through the store and tells you the aisle, the side and the shelf for each item."}}, {"@type": "Question", "name": "Which grocery stores does Turnip work in?", "acceptedAnswer": {"@type": "Answer", "text": "Ralphs and Food 4 Less stores across Los Angeles work today, using shelf data from Kroger. We map more LA stores every week, and you can still use Turnip in any store while we map it."}}, {"@type": "Question", "name": "Is Turnip free? Do I need to download an app?", "acceptedAnswer": {"@type": "Answer", "text": "Turnip is free and there is no account to make. It runs in your phone’s browser at shopwithturnip.com/app, and you can add it to your home screen like an app."}}, {"@type": "Question", "name": "What if something isn’t where Turnip says?", "acceptedAnswer": {"@type": "Answer", "text": "Tap “Not here?” and tell us where you found it, or mark it out of stock. That fixes the map for the next person in that store."}}, {"@type": "Question", "name": "I run a grocery store. How do I get it on Turnip?", "acceptedAnswer": {"@type": "Answer", "text": "Email jarett@shopwithturnip.com. We map your store for free from your floor plan or a quick walk-through, put a QR sign by the entrance, and send you a weekly note on what shoppers looked for and couldn’t find."}}]}]</script>
 </head>
 <body>
 <style>
@@ -69,8 +78,8 @@ nav .links a{text-decoration:none}nav .links .btn{min-height:42px;padding:0 18px
 <div class="qr"><img src="/site/qr.png" alt="QR code to open Turnip"><span>On a laptop? Scan to open<br>Turnip on your phone.</span></div>
 </div>
 <div class="phones" aria-hidden="true">
-<div class="ph a"><img src="/site/shelf.jpg" alt=""></div>
-<div class="ph b"><img src="/site/lap.jpg" alt=""></div>
+<div class="ph a"><img src="/site/shelf.jpg" alt="Turnip pointing to the shelf an item is on"></div>
+<div class="ph b"><img src="/site/lap.jpg" alt="Turnip route through every aisle of a grocery store"></div>
 </div>
 </div></header>
 
@@ -164,6 +173,21 @@ nav .links a{text-decoration:none}nav .links .btn{min-height:42px;padding:0 18px
 <a class="btn" href="mailto:jarett@shopwithturnip.com?subject=Turnip%20creator">Get in touch</a></div>
 <div><p style="margin:0 0 12px;font-weight:700">A few ideas we’d love to see</p><ul><li>A $20 date night from Trader Joe’s</li><li>Making the Erewhon smoothie at home for a third of the price</li><li>Asking people outside a store where they think the best groceries in LA are</li></ul></div>
 </div></div></section>
+
+<style>
+.faq{padding:24px 0 96px}.faq h2{font-size:clamp(30px,4vw,46px);margin-bottom:24px}
+.faq details{border-top:2px solid var(--ln);padding:18px 0}.faq details:last-of-type{border-bottom:2px solid var(--ln)}
+.faq summary{cursor:pointer;font-weight:700;font-size:19px;list-style:none;display:flex;justify-content:space-between;gap:16px}.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--ac);font-size:26px;line-height:1}.faq details[open] summary::after{content:"–"}
+.faq p{margin:10px 0 0;color:var(--body);max-width:760px}
+</style>
+<section class="faq" id="faq"><div class="wrap"><h2>Questions</h2>
+<details><summary>What is Turnip?</summary><p>Turnip is a free web app that gives you turn-by-turn directions inside a grocery store. Type in your shopping list and it plans one route through the store and tells you the aisle, the side and the shelf for each item.</p></details>
+<details><summary>Which grocery stores does Turnip work in?</summary><p>Ralphs and Food 4 Less stores across Los Angeles work today, using shelf data from Kroger. We map more LA stores every week, and you can still use Turnip in any store while we map it.</p></details>
+<details><summary>Is Turnip free? Do I need to download an app?</summary><p>Turnip is free and there is no account to make. It runs in your phone’s browser at shopwithturnip.com/app, and you can add it to your home screen like an app.</p></details>
+<details><summary>What if something isn’t where Turnip says?</summary><p>Tap “Not here?” and tell us where you found it, or mark it out of stock. That fixes the map for the next person in that store.</p></details>
+<details><summary>I run a grocery store. How do I get it on Turnip?</summary><p>Email jarett@shopwithturnip.com. We map your store for free from your floor plan or a quick walk-through, put a QR sign by the entrance, and send you a weekly note on what shoppers looked for and couldn’t find.</p></details>
+</div></section>
 
 <style>
 footer{background:var(--dark);color:#c9d3c8;padding:64px 0 48px}
